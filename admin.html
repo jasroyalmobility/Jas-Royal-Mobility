@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAS ROYAL MOBILITY — Admin Live</title>
+  <style>
+    :root {
+      --emerald: #00875A;
+      --emerald-dark: #006644;
+      --lime: #A3E635;
+      --bg: #F4F7F5;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 48px; }
+    header {
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+      color: #fff;
+      padding: 18px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; justify-content: space-between; }
+    .brand h1 { font-size: 1.2rem; font-weight: 800; }
+    .badge { background: var(--lime); color: #0F172A; font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+    .nav-links { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .nav-link { text-decoration: none; font-size: 0.78rem; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.16); color: #fff; }
+    .nav-link.active { background: var(--lime); color: #0F172A; }
+    .container { max-width: 760px; margin: 16px auto; padding: 0 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    h2 { font-size: 1rem; font-weight: 800; margin-bottom: 10px; color: var(--emerald-dark); }
+    input { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.95rem; }
+    .btn { padding: 10px 14px; border: none; border-radius: 10px; background: var(--emerald); color: #fff; font-weight: 800; cursor: pointer; }
+    .item { padding: 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; font-size: 0.86rem; background: #FAFCFB; }
+    .pill-on { background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
+    .pill-off { background: #FEE2E2; color: #991B1B; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>JAS ROYAL MOBILITY</h1>
+      <span class="badge">ADMIN LIVE</span>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link" href="index.html">Customer Booking</a>
+      <a class="nav-link" href="driver.html">Driver Portal</a>
+      <a class="nav-link active" href="admin.html">Admin Live</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="lockCard" class="card">
+      <h2>Admin Access</h2>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <input id="pinInput" type="password" placeholder="Enter PIN (2026)" />
+        <button type="button" class="btn" onclick="unlockAdmin()">Unlock</button>
+      </div>
+      <p id="lockMsg" style="color:#DC2626; font-size:0.82rem; margin-top:8px;"></p>
+    </div>
+
+    <div id="dash" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="margin:0;">Drivers Status (Online / Offline)</h2>
+          <button type="button" class="btn" onclick="loadLiveData()">Refresh</button>
+        </div>
+        <div id="driversList">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Bookings</h2>
+        <div id="bookingsList">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyfYOZPXqHsg66Ti4AfccPVJOLGu4_g8IP--FicPPp7Je81LO-KllpDAUBA2SaU9eAc/exec";
+    const ADMIN_PIN = "2026";
+
+    function unlockAdmin() {
+      const pin = document.getElementById("pinInput").value.trim();
+      if (pin === ADMIN_PIN) {
+        document.getElementById("lockCard").style.display = "none";
+        document.getElementById("dash").style.display = "block";
+        loadLiveData();
+      } else {
+        document.getElementById("lockMsg").textContent = "தவறான PIN.";
+      }
+    }
+
+    async function loadLiveData() {
+      try {
+        const res = await fetch(WEB_APP_URL);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Failed");
+
+        const dBox = document.getElementById("driversList");
+        if (!data.drivers || data.drivers.length === 0) {
+          dBox.innerHTML = "<div class='item'>இன்னும் டிரைவர் அப்டேட் இல்லை.</div>";
+        } else {
+          dBox.innerHTML = data.drivers.map(r => {
+            const st = String(r[4] || "Offline");
+            const cls = st.toLowerCase() === "online" ? "pill-on" : "pill-off";
+            return `<div class='item'><strong>${r[0] || "Driver"}</strong> (${r[2] || "-"}) — <span class='${cls}'>${st}</span><br><small>${r[3] || ""} | ${r[1] || ""}</small></div>`;
+          }).join("");
+        }
+
+        const bBox = document.getElementById("bookingsList");
+        if (!data.bookings || data.bookings.length === 0) {
+          bBox.innerHTML = "<div class='item'>இன்னும் புக்கிங்குகள் இல்லை.</div>";
+        } else {
+          bBox.innerHTML = data.bookings.map(b =>
+            `<div class='item'><strong>${String(b[3] || "").toUpperCase()}</strong>: ${b[4] || ""} → ${b[5] || ""} | <strong>${b[9] || ""}</strong><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[6] || ""} • ${b[7] || 0} km • Surge: ${b[8] || "No"}</small></div>`
+          ).join("");
+        }
+      } catch (e) {
+        document.getElementById("driversList").textContent = "தரவு பெற முடியவில்லை: " + e.message;
+      }
+    }
+  </script>
+</body>
+</html>
