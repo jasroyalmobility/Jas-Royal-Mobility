@@ -32,7 +32,7 @@
     h2 { font-size: 1rem; font-weight: 900; color: var(--ola-dark); margin-bottom: 10px; }
     input { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.95rem; }
     .btn { padding: 10px 14px; border: none; border-radius: 10px; background: var(--ola-green); color: #fff; font-weight: 800; cursor: pointer; }
-    #amap { width: 100%; height: 340px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; }
+    #amap { width: 100%; height: 350px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; }
     .row {
       padding: 12px; border: 1px solid var(--border); border-radius: 10px;
       margin-bottom: 8px; background: #FAFDFB; font-size: 0.88rem;
@@ -42,13 +42,14 @@
     .on { background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
     .off { background: #FEE2E2; color: #991B1B; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
     .tap-tip { font-size: 0.78rem; color: #475569; margin-bottom: 8px; }
+    .call-link { display: inline-block; margin-top: 6px; color: var(--ola-dark); font-weight: 800; text-decoration: none; }
   </style>
 </head>
 <body>
   <header>
     <div class="top-bar">
       <div class="brand">JAS ROYAL MOBILITY</div>
-      <div class="pill">ADMIN 15s LIVE RADAR</div>
+      <div class="pill">PAN-INDIA LIVE RADAR (12s)</div>
     </div>
     <div class="nav">
       <a href="index.html">Customer Booking</a>
@@ -70,16 +71,16 @@
     <div id="panel" style="display:none;">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
-          <h2 style="margin:0;">Live Drivers & Bookings Radar (Auto 15s)</h2>
+          <h2 style="margin:0;">All States / Pan-India Live Drivers Radar (Auto 12s)</h2>
           <button type="button" class="btn" onclick="refreshAll()">Refresh Now</button>
         </div>
-        <p class="tap-tip" id="lastSyncTxt">டிரைவரைத் தட்டினால் மேப்பில் அவரது லைவ் லொகேஷனுக்கு உடனே போகும்.</p>
+        <p class="tap-tip" id="lastSyncTxt">TN, KA, KL, AP, TS, PY அல்லது டெல்லி/பிற மாநிலங்கள் எங்கிருந்து டிரைவர் லாகின் செய்தாலும் மேப்பில் காட்டும். டிரைவரைத் தட்டினால் அவர் இருப்பிடத்திற்கு ஜூம் ஆகும்.</p>
         <div id="amap"></div>
         <div id="driversOut">Loading...</div>
       </div>
 
       <div class="card">
-        <h2>Live Bookings & Nearest Driver Distance</h2>
+        <h2>Live Bookings, Trip Status & Nearest Driver</h2>
         <div id="bookingsOut">Loading...</div>
       </div>
     </div>
@@ -112,12 +113,12 @@
       if (document.getElementById("pinBox").value.trim() === PIN) {
         document.getElementById("lockCard").style.display = "none";
         document.getElementById("panel").style.display = "block";
-        amap = L.map("amap").setView([12.8342, 79.7036], 11);
+        amap = L.map("amap").setView([20.5937, 78.9629], 5);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(amap);
         layerGroup = L.layerGroup().addTo(amap);
         refreshAll();
         clearInterval(autoTimer);
-        autoTimer = setInterval(refreshAll, 15000);
+        autoTimer = setInterval(refreshAll, 12000);
       } else {
         document.getElementById("errTxt").textContent = "PIN தவறானது.";
       }
@@ -148,21 +149,23 @@
         } else {
           dDiv.innerHTML = data.drivers.map((d, idx) => {
             const st = String(d[4] || "Offline");
-            const badge = st.toLowerCase() === "online" ? "on" : "off";
+            const badge = st.toLowerCase().includes("online") ? "on" : "off";
             const lat = Number(d[5]);
             const lng = Number(d[6]);
-            if (st.toLowerCase() === "online" && lat && lng) {
+            const lastTime = d[8] ? new Date(d[8]).toLocaleTimeString() : "";
+            if (st.toLowerCase().includes("online") && lat && lng) {
               onlineDrivers.push({ name: d[0], phone: d[1], veh: d[2], lat, lng });
             }
             let mObj = null;
             if (lat && lng) {
-              const popupHtml = `<b>${d[0]}</b> (${d[2]})<br>Phone: ${d[1] || "-"}<br>Status: <b>${st}</b>`;
+              const popupHtml = `<b>${d[0]}</b> (${d[2]})<br>Phone: ${d[1] || "-"}<br>Status: <b>${st}</b><br>Last Seen: ${lastTime}`;
               mObj = L.marker([lat, lng]).addTo(layerGroup).bindPopup(popupHtml);
               driverMarkers[idx] = { lat, lng, marker: mObj };
             }
             return `<div class='row' onclick='focusDriver(${idx})'>
               <b>${d[0]}</b> (${d[2]}) • Phone: <b>${d[1] || "-"}</b> • <span class='${badge}'>${st}</span>
-              <br><small>${d[3] || ""} • GPS: ${lat && lng ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : "No GPS"} • <i>Tap to locate</i></small>
+              <br><small>${d[3] || ""} • Last Loc: ${lat && lng ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : "No GPS"} • Time: ${lastTime} • <i>Tap to locate</i></small>
+              ${d[1] ? `<br><a class='call-link' href='tel:${d[1]}' onclick='event.stopPropagation();'>📞 Call Driver</a>` : ""}
             </div>`;
           }).join("");
         }
@@ -171,7 +174,8 @@
         if (!data.bookings || !data.bookings.length) {
           bDiv.innerHTML = "<div class='row'>புக்கிங்குகள் எதுவும் இல்லை.</div>";
         } else {
-          bDiv.innerHTML = data.bookings.map(b => {
+          bDiv.innerHTML = data.bookings.map(item => {
+            const b = item.data || item;
             const pCoords = parseLatLng(b[6]);
             let nearText = "";
             if (pCoords && onlineDrivers.length) {
@@ -179,14 +183,14 @@
                 .map(od => ({ ...od, km: Number(distKm(od.lat, od.lng, pCoords.lat, pCoords.lng)) }))
                 .sort((a, b) => a.km - b.km)[0];
               if (nearest) {
-                nearText = ` • <b>Nearest Online Driver (${nearest.name}): ${nearest.km} km away</b>`;
+                nearText = ` • <b>Nearest Online Driver (${nearest.name} - ${nearest.phone || ""}): ${nearest.km} km away</b>`;
               }
             }
-            return `<div class='row'><b>${String(b[3] || "").toUpperCase()}</b>: ${b[4] || ""} → ${b[5] || ""} | <b>${b[11] || ""}</b><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[8] || ""} • Trip: ${b[9] || 0} km • Surge: ${b[10] || "No"}${nearText}</small></div>`;
+            return `<div class='row'><b>${String(b[3] || "").toUpperCase()}</b>: ${b[4] || ""} → ${b[5] || ""} | <b>${b[11] || ""}</b> • <b>Status: ${b[12] || "New Request"}</b><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[8] || ""} • Trip: ${b[9] || 0} km • Surge: ${b[10] || "No"}${nearText}</small></div>`;
           }).join("");
         }
 
-        document.getElementById("lastSyncTxt").textContent = `15s Auto Sync Active • Last Updated: ${new Date().toLocaleTimeString()}`;
+        document.getElementById("lastSyncTxt").textContent = `Pan-India 12s Auto Radar Active • Last Updated: ${new Date().toLocaleTimeString()}`;
       } catch (e) {
         document.getElementById("driversOut").textContent = "பிழை: " + e.message;
       }
