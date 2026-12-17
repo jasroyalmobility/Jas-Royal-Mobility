@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ta">
 <head>
-  <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#00A859" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>JAS ROYAL MOBILITY — Driver Live App</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#00A859" />
   <style>
     :root {
       --ola-green: #00A859;
@@ -23,7 +23,7 @@
       background: linear-gradient(135deg, var(--ola-dark), var(--ola-green));
       color: #fff; padding: 16px 18px; position: sticky; top: 0; z-index: 1000;
     }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .brand { font-size: 1.25rem; font-weight: 900; }
     .pill { background: var(--ola-lime); color: #0F172A; font-size: 0.72rem; font-weight: 900; padding: 4px 10px; border-radius: 999px; }
     .nav { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
@@ -38,13 +38,29 @@
     .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .on { padding: 13px; border: none; border-radius: 12px; background: var(--ola-green); color: #fff; font-weight: 900; cursor: pointer; }
     .off { padding: 13px; border: none; border-radius: 12px; background: #DC2626; color: #fff; font-weight: 900; cursor: pointer; }
+    .snd-btn { margin-top: 8px; padding: 7px 11px; border-radius: 8px; border: 1.5px solid var(--ola-dark); background: #fff; color: var(--ola-dark); font-size: 0.78rem; font-weight: 800; cursor: pointer; }
     #dmap { width: 100%; height: 300px; border-radius: 12px; border: 1.5px solid var(--border); }
     .gps-txt { font-size: 0.8rem; color: #475569; margin-top: 8px; line-height: 1.4; }
     .sync-badge { font-size: 0.78rem; font-weight: 800; color: var(--ola-dark); margin-top: 8px; }
     .msg { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 0.86rem; font-weight: 700; display: none; }
     .msg.ok { background: #DCFCE7; color: #166534; }
     .msg.err { background: #FEE2E2; color: #991B1B; }
-    .ride-card { border: 1.5px solid var(--ola-green); background: #ECFDF5; border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 0.86rem; }
+    .ride-card { border: 1.5px solid var(--ola-green); background: #ECFDF5; border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 0.86rem; transition: all 0.25s ease; }
+    .ride-card.new-alert {
+      border: 2.5px solid #007A40;
+      background: #FEF9C3;
+      box-shadow: 0 0 0 4px rgba(183, 241, 0, 0.55);
+    }
+    .alert-tag {
+      display: inline-block;
+      background: #DC2626;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
     .trip-actions { display: flex; gap: 8px; margin-top: 10px; }
     .start-b { padding: 8px 12px; border: none; border-radius: 8px; background: var(--ola-green); color: #fff; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
     .end-b { padding: 8px 12px; border: none; border-radius: 8px; background: #0F172A; color: var(--ola-lime); font-weight: 800; font-size: 0.78rem; cursor: pointer; }
@@ -54,7 +70,7 @@
   <header>
     <div class="top-bar">
       <div class="brand">JAS ROYAL MOBILITY</div>
-      <div class="pill">12s LIVE GPS & TRIP</div>
+      <div class="pill">12s LIVE GPS & ALERT</div>
     </div>
     <div class="nav">
       <a href="index.html">Customer Booking</a>
@@ -90,6 +106,7 @@
           <button type="button" class="on" onclick="goOnline()">GO ONLINE</button>
           <button type="button" class="off" onclick="goOffline()">GO OFFLINE</button>
         </div>
+        <button type="button" class="snd-btn" onclick="playBookingBeep()">🔔 Test Alert Sound</button>
         <div class="sync-badge" id="syncStatus">Duty: Offline • Standby</div>
         <div id="msgBox" class="msg"></div>
       </div>
@@ -115,10 +132,33 @@
     let gpsActive = false;
     let isOnline = false;
     let syncTimer = null;
+    let lastTopBookingKey = null;
+    let highlightedKey = null;
 
     const dmap = L.map("dmap").setView([coords.lat, coords.lng], 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(dmap);
     const marker = L.marker([coords.lat, coords.lng]).addTo(dmap).bindPopup("Driver Position").openPopup();
+
+    function playBookingBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const times = [0, 0.25];
+        times.forEach(offset => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
+          gain.gain.setValueAtTime(0.25, ctx.currentTime + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + offset);
+          osc.stop(ctx.currentTime + offset + 0.19);
+        });
+      } catch (e) {}
+    }
 
     function saveLastCoords(lat, lng) {
       coords = { lat, lng };
@@ -210,12 +250,27 @@
           out.innerHTML = "புதிய புக்கிங்குகள் எதுவும் இல்லை.";
           return;
         }
+
+        const topItem = data.bookings[0];
+        const topB = topItem.data || topItem;
+        const topKey = `${topItem.row || ""}_${topB[0] || ""}_${topB[1] || ""}_${topB[11] || ""}`;
+
+        if (lastTopBookingKey !== null && topKey !== lastTopBookingKey) {
+          highlightedKey = topKey;
+          playBookingBeep();
+          showMsg("ok", `புதிய புக்கிங் வந்துள்ளது! ${topB[1] || "Customer"} • ${topB[11] || ""}`);
+        }
+        lastTopBookingKey = topKey;
+
         out.innerHTML = data.bookings.slice(0, 6).map(item => {
           const b = item.data || item;
           const rowNum = item.row || "";
+          const key = `${rowNum}_${b[0] || ""}_${b[1] || ""}_${b[11] || ""}`;
+          const isAlert = highlightedKey && key === highlightedKey;
           const pCoords = parseLatLng(b[6]);
           const dToPickup = pCoords ? distKm(coords.lat, coords.lng, pCoords.lat, pCoords.lng) : null;
-          return `<div class="ride-card">
+          return `<div class="ride-card ${isAlert ? "new-alert" : ""}">
+            ${isAlert ? `<span class="alert-tag">NEW BOOKING ALERT</span><br>` : ""}
             <b>${b[1] || "Customer"}</b> (${b[2] || "-"}) • <b>${b[11] || ""}</b> • <b>Status: ${b[12] || "New Request"}</b><br>
             <b>Pickup:</b> ${b[4] || "-"}<br>
             <b>Drop:</b> ${b[5] || "-"}<br>
@@ -233,10 +288,13 @@
       const ok = await pushDriverStatus("Online");
       if (!ok) return;
       isOnline = true;
-      showMsg("ok", "ONLINE ஆனது! ஒவ்வொரு 12 வினாடிக்கும் Live GPS & Bookings தானாக அப்டேட் ஆகும்.");
+      lastTopBookingKey = null;
+      highlightedKey = null;
+      playBookingBeep();
+      showMsg("ok", "ONLINE ஆனது! புதிய புக்கிங் வந்தால் பீப் சவுண்ட் மற்றும் ஹைலைட் அலர்ட் வரும்.");
       document.getElementById("syncStatus").textContent = "Duty: ONLINE • Sync every 12s";
       clearInterval(syncTimer);
-      pollBookings();
+      await pollBookings();
       syncTimer = setInterval(async () => {
         if (!isOnline) return;
         await pushDriverStatus("Online");
