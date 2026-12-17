@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAS ROYAL MOBILITY — Ride Booking</title>
+  <style>
+    :root {
+      --emerald: #00875A;
+      --emerald-dark: #006644;
+      --lime: #A3E635;
+      --bg: #F4F7F5;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header {
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+      color: #fff;
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 4px 14px rgba(0, 135, 90, 0.25);
+    }
+    .brand { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand h1 { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px; }
+    .badge {
+      background: var(--lime);
+      color: #0F172A;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .sub { font-size: 0.82rem; opacity: 0.92; margin-top: 4px; }
+    .container { max-width: 540px; margin: 16px auto; padding: 0 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .tab {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .tab.active {
+      background: var(--emerald);
+      color: #fff;
+      border-color: var(--emerald);
+    }
+    label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--emerald); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .surge-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #F7FEE7;
+      border: 1.5px solid var(--lime);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .fare-box {
+      background: #ECFDF5;
+      border: 1.5px solid #A7F3D0;
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 8px;
+    }
+    .fare-amount { font-size: 1.6rem; font-weight: 900; color: var(--emerald-dark); }
+    .fare-note { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: var(--emerald);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .btn:hover { background: var(--emerald-dark); }
+    .status {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #F0FDF4;
+      border: 1px solid #86EFAC;
+      color: #166534;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>JAS ROYAL MOBILITY</h1>
+      <span class="badge">ZERO COMMISSION</span>
+    </div>
+    <p class="sub">Local • Outstation • Rental Ride Booking</p>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <div class="tabs">
+        <button type="button" class="tab active" data-mode="local" onclick="setMode('local')">Local</button>
+        <button type="button" class="tab" data-mode="outstation" onclick="setMode('outstation')">Outstation</button>
+        <button type="button" class="tab" data-mode="rental" onclick="setMode('rental')">Rental</button>
+      </div>
+
+      <label for="pickup">Pickup Location</label>
+      <input id="pickup" type="text" placeholder="Ex: Kanchipuram Bus Stand / Enathur" />
+
+      <label for="drop">Drop / Destination</label>
+      <input id="drop" type="text" placeholder="Ex: Chennai Airport / Tirupati" />
+
+      <div class="row-2">
+        <div>
+          <label for="vehicle">Vehicle Type</label>
+          <select id="vehicle" onchange="calcFare()">
+            <option value="mini" data-rate="14" data-base="80">Mini / Auto-Sedan (₹14/km)</option>
+            <option value="sedan" data-rate="16" data-base="120">Prime Sedan (₹16/km)</option>
+            <option value="suv" data-rate="20" data-base="180">SUV / Innova (₹20/km)</option>
+          </select>
+        </div>
+        <div>
+          <label for="km">Estimated KM</label>
+          <input id="km" type="number" min="1" value="15" oninput="calcFare()" />
+        </div>
+      </div>
+
+      <div id="surgeRow" class="surge-box">
+        <span>Peak Hour Surge Time (+50%)</span>
+        <input id="surge" type="checkbox" style="width:20px;height:20px;margin:0;" onchange="calcFare()" />
+      </div>
+
+      <div class="fare-box">
+        <div class="fare-note" id="modeRule">Local trip: Base + KM fare (50% surge optional)</div>
+        <div class="fare-amount" id="totalFare">₹290</div>
+        <div class="fare-note" id="fareBreakdown">Calculation ready</div>
+      </div>
+
+      <button type="button" class="btn" onclick="bookRide()">Confirm Ride Request</button>
+      <div class="status" id="statusMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentMode = "local";
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll(".tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+
+      const surgeRow = document.getElementById("surgeRow");
+      const surgeBox = document.getElementById("surge");
+      const kmInput = document.getElementById("km");
+      const ruleText = document.getElementById("modeRule");
+
+      if (mode === "outstation") {
+        surgeBox.checked = false;
+        surgeRow.style.display = "none";
+        if (Number(kmInput.value) < 120) kmInput.value = 120;
+        ruleText.textContent = "Outstation fixed pricing: Minimum 120 km required (No Surge)";
+      } else if (mode === "rental") {
+        surgeRow.style.display = "flex";
+        ruleText.textContent = "Rental package: Hourly/KM fare + 50% Surge during peak hours";
+      } else {
+        surgeRow.style.display = "flex";
+        ruleText.textContent = "Local ride: Base + KM fare + 50% Surge during peak hours";
+      }
+      calcFare();
+    }
+
+    function calcFare() {
+      const sel = document.getElementById("vehicle");
+      const opt = sel.options[sel.selectedIndex];
+      const rate = Number(opt.dataset.rate);
+      const base = Number(opt.dataset.base);
+      let km = Math.max(1, Number(document.getElementById("km").value || 1));
+      const surgeChecked = document.getElementById("surge").checked;
+
+      let subtotal = 0;
+      let note = "";
+
+      if (currentMode === "outstation") {
+        const billableKm = Math.max(120, km);
+        subtotal = billableKm * rate;
+        note = `Outstation Fixed: ${billableKm} km × ₹${rate}/km (Surge not applicable)`;
+      } else if (currentMode === "rental") {
+        subtotal = base + (km * rate) + 150;
+        const multiplier = surgeChecked ? 1.5 : 1;
+        subtotal = Math.round(subtotal * multiplier);
+        note = `Rental (${km} km)${surgeChecked ? " × 1.50 Surge" : ""}`;
+      } else {
+        subtotal = base + (km * rate);
+        const multiplier = surgeChecked ? 1.5 : 1;
+        subtotal = Math.round(subtotal * multiplier);
+        note = `Base ₹${base} + (${km} km × ₹${rate})${surgeChecked ? " × 1.50 Surge" : ""}`;
+      }
+
+      document.getElementById("totalFare").textContent = "₹" + subtotal.toLocaleString("en-IN");
+      document.getElementById("fareBreakdown").textContent = note;
+    }
+
+    function bookRide() {
+      const pickup = document.getElementById("pickup").value.trim() || "Pickup Point";
+      const drop = document.getElementById("drop").value.trim() || "Drop Point";
+      const fare = document.getElementById("totalFare").textContent;
+      const box = document.getElementById("statusMsg");
+      box.style.display = "block";
+      box.textContent = `Booking prepared (${currentMode.toUpperCase()}): ${pickup} → ${drop} | Estimated Fare: ${fare}`;
+    }
+
+    calcFare();
+  </script>
+</body>
+</html>
