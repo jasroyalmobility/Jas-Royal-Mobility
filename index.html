@@ -36,13 +36,13 @@
       padding: 7px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;
     }
     .nav a.active { background: var(--ola-lime); color: #0F172A; }
-    .wrap { max-width: 1020px; margin: 16px auto; padding: 0 14px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+    .wrap { max-width: 1040px; margin: 16px auto; padding: 0 14px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
     @media (max-width: 840px) { .wrap { grid-template-columns: 1fr; } }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
       padding: 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
-    #map { width: 100%; height: 360px; border-radius: 12px; border: 1.5px solid var(--border); z-index: 1; }
+    #map { width: 100%; height: 370px; border-radius: 12px; border: 1.5px solid var(--border); z-index: 1; }
     .pin-mode-bar { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
     .pin-btn {
       padding: 7px 12px; border-radius: 8px; border: 1.5px solid var(--ola-green);
@@ -63,6 +63,12 @@
     input, select {
       width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border);
       font-size: 0.92rem; margin-bottom: 11px; background: #fff;
+    }
+    .loc-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: start; }
+    .find-btn {
+      padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--ola-green);
+      background: #ECFDF5; color: var(--ola-dark); font-weight: 800; font-size: 0.82rem; cursor: pointer;
+      white-space: nowrap;
     }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .surge-box {
@@ -85,7 +91,7 @@
     .msg { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 0.86rem; font-weight: 700; display: none; }
     .msg.ok { background: #DCFCE7; color: #166534; }
     .msg.err { background: #FEE2E2; color: #991B1B; }
-    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -104,12 +110,15 @@
   <div class="wrap">
     <div class="card">
       <div class="pin-mode-bar">
-        <button type="button" id="setPickupMode" class="pin-btn active" onclick="setPinTarget('pickup')">📍 Set Pickup Pin</button>
-        <button type="button" id="setDropMode" class="pin-btn" onclick="setPinTarget('drop')">🏁 Set Drop Pin</button>
-        <button type="button" class="gps-btn" onclick="useLiveGPS()">🎯 Use My Live GPS</button>
+        <button type="button" id="setPickupMode" class="pin-btn active" onclick="setPinTarget('pickup')">📍 Pickup Pin</button>
+        <button type="button" id="setDropMode" class="pin-btn" onclick="setPinTarget('drop')">🏁 Drop Pin</button>
+        <button type="button" class="gps-btn" onclick="useLiveGPS()">🎯 My Live GPS</button>
       </div>
       <div id="map"></div>
-      <p class="hint">மேப்பில் எங்கு கிளிக் செய்தாலும் அல்லது Pin-ஐ இழுத்தாலும் தானாக Location & KM மாறும்.</p>
+      <p class="hint">
+        1) முகவரி டைப் செய்தால் Pin தானாக அங்கு போகும்; பிறகு Pin-ஐ இழுத்தும் சரிசெய்யலாம்.<br>
+        2) பிறர் அனுப்பிய Lat,Lng அல்லது Google Maps லிங்க்கை Drop பாக்ஸில் பேஸ்ட் செய்தால் அந்த இடத்தில் Pin விழும்.
+      </p>
     </div>
 
     <div class="card">
@@ -130,11 +139,17 @@
         </div>
       </div>
 
-      <label for="pickup">Pickup Location (Live / Pin / Type)</label>
-      <input id="pickup" type="text" placeholder="Fetching live location..." />
+      <label for="pickup">Pickup Location (Live / Type / Pin)</label>
+      <div class="loc-row">
+        <input id="pickup" type="text" placeholder="Ex: பூக்கடை சத்திரம், காஞ்சிபுரம்" onchange="locateAddress('pickup')" />
+        <button type="button" class="find-btn" onclick="locateAddress('pickup')">Pin It</button>
+      </div>
 
-      <label for="drop">Drop Location (Click Map or Type)</label>
-      <input id="drop" type="text" placeholder="Tap map for Drop Pin or type destination" />
+      <label for="drop">Drop Location (Type / Shared Coords or Link / Pin)</label>
+      <div class="loc-row">
+        <input id="drop" type="text" placeholder="Type place or paste shared lat,lng / map link" onchange="locateAddress('drop')" />
+        <button type="button" class="find-btn" onclick="locateAddress('drop')">Pin It</button>
+      </div>
 
       <div class="row2">
         <div>
@@ -222,6 +237,55 @@
       document.getElementById(inputId).value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
     }
 
+    function parseSharedCoordsOrLink(text) {
+      const match = String(text).match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+      if (match) {
+        const lat = Number(match[1]);
+        const lng = Number(match[2]);
+        if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          return { lat, lng };
+        }
+      }
+      return null;
+    }
+
+    function applyPinPosition(which, lat, lng, shouldPan = true) {
+      if (which === "pickup") {
+        pickupLatLng = { lat, lng };
+        pickupMarker.setLatLng([lat, lng]);
+      } else {
+        dropLatLng = { lat, lng };
+        dropMarker.setLatLng([lat, lng]);
+      }
+      if (shouldPan) {
+        map.setView([lat, lng], 15);
+      }
+      updateDistanceFromPins();
+    }
+
+    async function locateAddress(which) {
+      const inputEl = document.getElementById(which);
+      const rawText = inputEl.value.trim();
+      if (!rawText) return;
+
+      const coords = parseSharedCoordsOrLink(rawText);
+      if (coords) {
+        applyPinPosition(which, coords.lat, coords.lng, true);
+        return;
+      }
+
+      try {
+        const q = encodeURIComponent(rawText.includes("India") || rawText.includes("Tamil") ? rawText : `${rawText}, Tamil Nadu, India`);
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
+        const list = await r.json();
+        if (Array.isArray(list) && list.length > 0) {
+          const lat = Number(list[0].lat);
+          const lng = Number(list[0].lon);
+          applyPinPosition(which, lat, lng, true);
+        }
+      } catch (e) {}
+    }
+
     function updateDistanceFromPins() {
       if (mode === "rental") return;
       const km = haversineKm(pickupLatLng, dropLatLng);
@@ -236,31 +300,20 @@
     }
 
     map.on("click", (e) => {
-      const pt = { lat: e.latlng.lat, lng: e.latlng.lng };
-      if (pinTarget === "pickup") {
-        pickupLatLng = pt;
-        pickupMarker.setLatLng([pt.lat, pt.lng]);
-        reverseGeocode(pt.lat, pt.lng, "pickup");
-      } else {
-        dropLatLng = pt;
-        dropMarker.setLatLng([pt.lat, pt.lng]);
-        reverseGeocode(pt.lat, pt.lng, "drop");
-      }
-      updateDistanceFromPins();
+      applyPinPosition(pinTarget, e.latlng.lat, e.latlng.lng, false);
+      reverseGeocode(e.latlng.lat, e.latlng.lng, pinTarget);
     });
 
     pickupMarker.on("dragend", () => {
       const p = pickupMarker.getLatLng();
-      pickupLatLng = { lat: p.lat, lng: p.lng };
+      applyPinPosition("pickup", p.lat, p.lng, false);
       reverseGeocode(p.lat, p.lng, "pickup");
-      updateDistanceFromPins();
     });
 
     dropMarker.on("dragend", () => {
       const p = dropMarker.getLatLng();
-      dropLatLng = { lat: p.lat, lng: p.lng };
+      applyPinPosition("drop", p.lat, p.lng, false);
       reverseGeocode(p.lat, p.lng, "drop");
-      updateDistanceFromPins();
     });
 
     function useLiveGPS() {
@@ -268,11 +321,8 @@
       document.getElementById("pickup").value = "Detecting live GPS...";
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          pickupLatLng = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          map.setView([pickupLatLng.lat, pickupLatLng.lng], 15);
-          pickupMarker.setLatLng([pickupLatLng.lat, pickupLatLng.lng]);
-          reverseGeocode(pickupLatLng.lat, pickupLatLng.lng, "pickup");
-          updateDistanceFromPins();
+          applyPinPosition("pickup", pos.coords.latitude, pos.coords.longitude, true);
+          reverseGeocode(pos.coords.latitude, pos.coords.longitude, "pickup");
         },
         () => reverseGeocode(pickupLatLng.lat, pickupLatLng.lng, "pickup"),
         { enableHighAccuracy: true }
