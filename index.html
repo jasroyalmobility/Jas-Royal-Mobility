@@ -92,6 +92,7 @@
     .msg.ok { background: #DCFCE7; color: #166534; }
     .msg.err { background: #FEE2E2; color: #991B1B; }
     .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+    .app-tip { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #F1F5F9; font-size: 0.78rem; color: #0F172A; }
   </style>
 </head>
 <body>
@@ -115,10 +116,12 @@
         <button type="button" class="gps-btn" onclick="useLiveGPS()">🎯 My Live GPS</button>
       </div>
       <div id="map"></div>
-      <p class="hint">
-        1) முகவரி டைப் செய்தால் Pin தானாக அங்கு போகும்; பிறகு Pin-ஐ இழுத்தும் சரிசெய்யலாம்.<br>
-        2) பிறர் அனுப்பிய Lat,Lng அல்லது Google Maps லிங்க்கை Drop பாக்ஸில் பேஸ்ட் செய்தால் அந்த இடத்தில் Pin விழும்.
+      <p class="hint" id="liveCabsInfo">
+        மேப்பில் Online டிரைவர்கள் உடனுக்குடன் தெரிவார்கள். முகவரி டைப் செய்தால் Pin தானாக நகரும்; Pin-ஐ இழுத்தும் சரிசெய்யலாம்.
       </p>
+      <div class="app-tip">
+        <b>போன்ல ஆப் மாதிரி வைக்க:</b> மொபைல் Chrome-ல் <b>⋮ (மூன்று புள்ளி) → Add to Home screen</b> கொடுத்தால் Home Screen-ல் ஆப் ஐகான் வந்துவிடும்.
+      </div>
     </div>
 
     <div class="card">
@@ -214,6 +217,7 @@
       attribution: "&copy; OpenStreetMap"
     }).addTo(map);
 
+    const cabLayer = L.layerGroup().addTo(map);
     const pickupMarker = L.marker([pickupLatLng.lat, pickupLatLng.lng], { draggable: true }).addTo(map).bindPopup("Pickup").openPopup();
     const dropMarker = L.marker([dropLatLng.lat, dropLatLng.lng], { draggable: true }).addTo(map).bindPopup("Drop");
 
@@ -279,9 +283,7 @@
         const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`);
         const list = await r.json();
         if (Array.isArray(list) && list.length > 0) {
-          const lat = Number(list[0].lat);
-          const lng = Number(list[0].lon);
-          applyPinPosition(which, lat, lng, true);
+          applyPinPosition(which, Number(list[0].lat), Number(list[0].lon), true);
         }
       } catch (e) {}
     }
@@ -461,8 +463,26 @@
       }
     }
 
+    async function loadLiveCabsOnCustomerMap() {
+      try {
+        const res = await fetch(WEB_APP_URL);
+        const data = await res.json();
+        cabLayer.clearLayers();
+        const list = (data.drivers || []).filter(d => String(d[4] || "").toLowerCase().includes("online") && Number(d[5]) && Number(d[6]));
+        list.forEach(d => {
+          L.circleMarker([Number(d[5]), Number(d[6])], {
+            radius: 8, color: "#007A40", fillColor: "#00A859", fillOpacity: 0.9
+          }).addTo(cabLayer).bindPopup(`<b>${d[2]}</b> (${d[3] || "Cab"}) • Online`);
+        });
+        document.getElementById("liveCabsInfo").textContent =
+          `Online Cabs Nearby: ${list.length} • மேப்பில் பச்சை புள்ளிகள் லைவ் வண்டிகளைக் காட்டும்.`;
+      } catch (e) {}
+    }
+
     setMode("local");
     useLiveGPS();
+    loadLiveCabsOnCustomerMap();
+    setInterval(loadLiveCabsOnCustomerMap, 12000);
   </script>
 </body>
 </html>
