@@ -3,124 +3,159 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JAS ROYAL MOBILITY — Admin Live</title>
+  <title>JAS ROYAL MOBILITY — Admin Live Control</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
-      --emerald: #00875A;
-      --emerald-dark: #006644;
-      --lime: #A3E635;
-      --bg: #F4F7F5;
+      --ola-green: #00A859;
+      --ola-dark: #007A40;
+      --ola-lime: #B7F100;
+      --bg: #F3F6F4;
       --card: #FFFFFF;
       --text: #0F172A;
-      --border: #E2E8F0;
+      --border: #DCE5E0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); padding-bottom: 48px; }
     header {
-      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
-      color: #fff;
-      padding: 18px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 10;
+      background: linear-gradient(135deg, var(--ola-dark), var(--ola-green));
+      color: #fff; padding: 16px 18px; position: sticky; top: 0; z-index: 1000;
     }
-    .brand { display: flex; align-items: center; justify-content: space-between; }
-    .brand h1 { font-size: 1.2rem; font-weight: 800; }
-    .badge { background: var(--lime); color: #0F172A; font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
-    .nav-links { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    .nav-link { text-decoration: none; font-size: 0.78rem; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.16); color: #fff; }
-    .nav-link.active { background: var(--lime); color: #0F172A; }
-    .container { max-width: 760px; margin: 16px auto; padding: 0 14px; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; }
+    .brand { font-size: 1.25rem; font-weight: 900; }
+    .pill { background: var(--ola-lime); color: #0F172A; font-size: 0.72rem; font-weight: 900; padding: 4px 10px; border-radius: 999px; }
+    .nav { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .nav a { text-decoration: none; color: #fff; background: rgba(255,255,255,0.16); padding: 7px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; }
+    .nav a.active { background: var(--ola-lime); color: #0F172A; }
+    .wrap { max-width: 980px; margin: 16px auto; padding: 0 14px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
-    h2 { font-size: 1rem; font-weight: 800; margin-bottom: 10px; color: var(--emerald-dark); }
+    h2 { font-size: 1rem; font-weight: 900; color: var(--ola-dark); margin-bottom: 10px; }
     input { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.95rem; }
-    .btn { padding: 10px 14px; border: none; border-radius: 10px; background: var(--emerald); color: #fff; font-weight: 800; cursor: pointer; }
-    .item { padding: 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; font-size: 0.86rem; background: #FAFCFB; }
-    .pill-on { background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
-    .pill-off { background: #FEE2E2; color: #991B1B; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
+    .btn { padding: 10px 14px; border: none; border-radius: 10px; background: var(--ola-green); color: #fff; font-weight: 800; cursor: pointer; }
+    #amap { width: 100%; height: 320px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; }
+    .row {
+      padding: 12px; border: 1px solid var(--border); border-radius: 10px;
+      margin-bottom: 8px; background: #FAFDFB; font-size: 0.88rem;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .row:hover { border-color: var(--ola-green); background: #ECFDF5; }
+    .on { background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
+    .off { background: #FEE2E2; color: #991B1B; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
+    .tap-tip { font-size: 0.78rem; color: #475569; margin-bottom: 8px; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <h1>JAS ROYAL MOBILITY</h1>
-      <span class="badge">ADMIN LIVE</span>
+    <div class="top-bar">
+      <div class="brand">JAS ROYAL MOBILITY</div>
+      <div class="pill">ADMIN LIVE RADAR</div>
     </div>
-    <div class="nav-links">
-      <a class="nav-link" href="index.html">Customer Booking</a>
-      <a class="nav-link" href="driver.html">Driver Portal</a>
-      <a class="nav-link active" href="admin.html">Admin Live</a>
+    <div class="nav">
+      <a href="index.html">Customer Booking</a>
+      <a href="driver.html">Driver Live App</a>
+      <a class="active" href="admin.html">Admin Control</a>
     </div>
   </header>
 
-  <div class="container">
+  <div class="wrap">
     <div id="lockCard" class="card">
-      <h2>Admin Access</h2>
+      <h2>Admin PIN Login</h2>
       <div style="display:flex; gap:8px; margin-top:8px;">
-        <input id="pinInput" type="password" placeholder="Enter PIN (2026)" />
-        <button type="button" class="btn" onclick="unlockAdmin()">Unlock</button>
+        <input id="pinBox" type="password" placeholder="Enter PIN (2026)" />
+        <button type="button" class="btn" onclick="unlock()">Unlock</button>
       </div>
-      <p id="lockMsg" style="color:#DC2626; font-size:0.82rem; margin-top:8px;"></p>
+      <p id="errTxt" style="color:#DC2626; font-size:0.82rem; margin-top:8px;"></p>
     </div>
 
-    <div id="dash" style="display:none;">
+    <div id="panel" style="display:none;">
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h2 style="margin:0;">Drivers Status (Online / Offline)</h2>
-          <button type="button" class="btn" onclick="loadLiveData()">Refresh</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <h2 style="margin:0;">Live Drivers Map & Status</h2>
+          <button type="button" class="btn" onclick="refreshAll()">Refresh Live</button>
         </div>
-        <div id="driversList">Loading...</div>
+        <p class="tap-tip">டிரைவரைத் தட்டினால்/கிளிக் செய்தால் மேப்பில் அவரது லைவ் லொகேஷனுக்கு உடனே போகும்.</p>
+        <div id="amap"></div>
+        <div id="driversOut">Loading...</div>
       </div>
 
       <div class="card">
-        <h2>Recent Bookings</h2>
-        <div id="bookingsList">Loading...</div>
+        <h2>Live Bookings</h2>
+        <div id="bookingsOut">Loading...</div>
       </div>
     </div>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyfYOZPXqHsg66Ti4AfccPVJOLGu4_g8IP--FicPPp7Je81LO-KllpDAUBA2SaU9eAc/exec";
-    const ADMIN_PIN = "2026";
+    const PIN = "2026";
+    let amap = null;
+    let layerGroup = null;
+    let driverMarkers = [];
 
-    function unlockAdmin() {
-      const pin = document.getElementById("pinInput").value.trim();
-      if (pin === ADMIN_PIN) {
+    function unlock() {
+      if (document.getElementById("pinBox").value.trim() === PIN) {
         document.getElementById("lockCard").style.display = "none";
-        document.getElementById("dash").style.display = "block";
-        loadLiveData();
+        document.getElementById("panel").style.display = "block";
+        amap = L.map("amap").setView([12.8342, 79.7036], 11);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(amap);
+        layerGroup = L.layerGroup().addTo(amap);
+        refreshAll();
       } else {
-        document.getElementById("lockMsg").textContent = "தவறான PIN.";
+        document.getElementById("errTxt").textContent = "PIN தவறானது.";
       }
     }
 
-    async function loadLiveData() {
+    function focusDriver(idx) {
+      const entry = driverMarkers[idx];
+      if (!entry) {
+        alert("இந்த டிரைவருக்கு GPS Coordinates இன்னும் கிடைக்கவில்லை.");
+        return;
+      }
+      amap.setView([entry.lat, entry.lng], 16);
+      entry.marker.openPopup();
+      document.getElementById("amap").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    async function refreshAll() {
       try {
         const res = await fetch(WEB_APP_URL);
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error || "Failed");
+        layerGroup.clearLayers();
+        driverMarkers = [];
 
-        const dBox = document.getElementById("driversList");
-        if (!data.drivers || data.drivers.length === 0) {
-          dBox.innerHTML = "<div class='item'>இன்னும் டிரைவர் அப்டேட் இல்லை.</div>";
+        const dDiv = document.getElementById("driversOut");
+        if (!data.drivers || !data.drivers.length) {
+          dDiv.innerHTML = "<div class='row'>டிரைவர் விவரங்கள் இல்லை.</div>";
         } else {
-          dBox.innerHTML = data.drivers.map(r => {
-            const st = String(r[4] || "Offline");
-            const cls = st.toLowerCase() === "online" ? "pill-on" : "pill-off";
-            return `<div class='item'><strong>${r[0] || "Driver"}</strong> (${r[2] || "-"}) — <span class='${cls}'>${st}</span><br><small>${r[3] || ""} | ${r[1] || ""}</small></div>`;
+          dDiv.innerHTML = data.drivers.map((d, idx) => {
+            const st = String(d[4] || "Offline");
+            const badge = st.toLowerCase() === "online" ? "on" : "off";
+            const lat = Number(d[5]);
+            const lng = Number(d[6]);
+            let mObj = null;
+            if (lat && lng) {
+              const popupHtml = `<b>${d[0]}</b> (${d[2]})<br>Phone: ${d[1] || "-"}<br>Status: <b>${st}</b>`;
+              mObj = L.marker([lat, lng]).addTo(layerGroup).bindPopup(popupHtml);
+              driverMarkers[idx] = { lat, lng, marker: mObj };
+            }
+            return `<div class='row' onclick='focusDriver(${idx})'>
+              <b>${d[0]}</b> (${d[2]}) • Phone: <b>${d[1] || "-"}</b> • <span class='${badge}'>${st}</span>
+              <br><small>${d[3] || ""} • GPS: ${lat && lng ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : "No GPS"} • <i>Tap to locate</i></small>
+            </div>`;
           }).join("");
         }
 
-        const bBox = document.getElementById("bookingsList");
-        if (!data.bookings || data.bookings.length === 0) {
-          bBox.innerHTML = "<div class='item'>இன்னும் புக்கிங்குகள் இல்லை.</div>";
+        const bDiv = document.getElementById("bookingsOut");
+        if (!data.bookings || !data.bookings.length) {
+          bDiv.innerHTML = "<div class='row'>புக்கிங்குகள் எதுவும் இல்லை.</div>";
         } else {
-          bBox.innerHTML = data.bookings.map(b =>
-            `<div class='item'><strong>${String(b[3] || "").toUpperCase()}</strong>: ${b[4] || ""} → ${b[5] || ""} | <strong>${b[9] || ""}</strong><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[6] || ""} • ${b[7] || 0} km • Surge: ${b[8] || "No"}</small></div>`
+          bDiv.innerHTML = data.bookings.map(b =>
+            `<div class='row'><b>${String(b[3] || "").toUpperCase()}</b>: ${b[4] || ""} → ${b[5] || ""} | <b>${b[11] || ""}</b><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[8] || ""} • ${b[9] || 0} km • Surge: ${b[10] || "No"}</small></div>`
           ).join("");
         }
       } catch (e) {
-        document.getElementById("driversList").textContent = "தரவு பெற முடியவில்லை: " + e.message;
+        document.getElementById("driversOut").textContent = "பிழை: " + e.message;
       }
     }
   </script>
