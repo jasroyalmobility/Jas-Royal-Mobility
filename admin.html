@@ -27,12 +27,12 @@
     .nav { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
     .nav a { text-decoration: none; color: #fff; background: rgba(255,255,255,0.16); padding: 7px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; }
     .nav a.active { background: var(--ola-lime); color: #0F172A; }
-    .wrap { max-width: 980px; margin: 16px auto; padding: 0 14px; }
+    .wrap { max-width: 1020px; margin: 16px auto; padding: 0 14px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
     h2 { font-size: 1rem; font-weight: 900; color: var(--ola-dark); margin-bottom: 10px; }
     input { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.95rem; }
     .btn { padding: 10px 14px; border: none; border-radius: 10px; background: var(--ola-green); color: #fff; font-weight: 800; cursor: pointer; }
-    #amap { width: 100%; height: 320px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; }
+    #amap { width: 100%; height: 340px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; }
     .row {
       padding: 12px; border: 1px solid var(--border); border-radius: 10px;
       margin-bottom: 8px; background: #FAFDFB; font-size: 0.88rem;
@@ -48,7 +48,7 @@
   <header>
     <div class="top-bar">
       <div class="brand">JAS ROYAL MOBILITY</div>
-      <div class="pill">ADMIN LIVE RADAR</div>
+      <div class="pill">ADMIN 15s LIVE RADAR</div>
     </div>
     <div class="nav">
       <a href="index.html">Customer Booking</a>
@@ -69,17 +69,17 @@
 
     <div id="panel" style="display:none;">
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <h2 style="margin:0;">Live Drivers Map & Status</h2>
-          <button type="button" class="btn" onclick="refreshAll()">Refresh Live</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+          <h2 style="margin:0;">Live Drivers & Bookings Radar (Auto 15s)</h2>
+          <button type="button" class="btn" onclick="refreshAll()">Refresh Now</button>
         </div>
-        <p class="tap-tip">டிரைவரைத் தட்டினால்/கிளிக் செய்தால் மேப்பில் அவரது லைவ் லொகேஷனுக்கு உடனே போகும்.</p>
+        <p class="tap-tip" id="lastSyncTxt">டிரைவரைத் தட்டினால் மேப்பில் அவரது லைவ் லொகேஷனுக்கு உடனே போகும்.</p>
         <div id="amap"></div>
         <div id="driversOut">Loading...</div>
       </div>
 
       <div class="card">
-        <h2>Live Bookings</h2>
+        <h2>Live Bookings & Nearest Driver Distance</h2>
         <div id="bookingsOut">Loading...</div>
       </div>
     </div>
@@ -92,6 +92,21 @@
     let amap = null;
     let layerGroup = null;
     let driverMarkers = [];
+    let autoTimer = null;
+
+    function distKm(lat1, lng1, lat2, lng2) {
+      if (!lat1 || !lng1 || !lat2 || !lng2) return null;
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return ((2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) * 1.25).toFixed(1);
+    }
+
+    function parseLatLng(str) {
+      const m = String(str || "").match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+      return m ? { lat: Number(m[1]), lng: Number(m[2]) } : null;
+    }
 
     function unlock() {
       if (document.getElementById("pinBox").value.trim() === PIN) {
@@ -101,6 +116,8 @@
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(amap);
         layerGroup = L.layerGroup().addTo(amap);
         refreshAll();
+        clearInterval(autoTimer);
+        autoTimer = setInterval(refreshAll, 15000);
       } else {
         document.getElementById("errTxt").textContent = "PIN தவறானது.";
       }
@@ -124,6 +141,7 @@
         layerGroup.clearLayers();
         driverMarkers = [];
 
+        const onlineDrivers = [];
         const dDiv = document.getElementById("driversOut");
         if (!data.drivers || !data.drivers.length) {
           dDiv.innerHTML = "<div class='row'>டிரைவர் விவரங்கள் இல்லை.</div>";
@@ -133,6 +151,9 @@
             const badge = st.toLowerCase() === "online" ? "on" : "off";
             const lat = Number(d[5]);
             const lng = Number(d[6]);
+            if (st.toLowerCase() === "online" && lat && lng) {
+              onlineDrivers.push({ name: d[0], phone: d[1], veh: d[2], lat, lng });
+            }
             let mObj = null;
             if (lat && lng) {
               const popupHtml = `<b>${d[0]}</b> (${d[2]})<br>Phone: ${d[1] || "-"}<br>Status: <b>${st}</b>`;
@@ -150,10 +171,22 @@
         if (!data.bookings || !data.bookings.length) {
           bDiv.innerHTML = "<div class='row'>புக்கிங்குகள் எதுவும் இல்லை.</div>";
         } else {
-          bDiv.innerHTML = data.bookings.map(b =>
-            `<div class='row'><b>${String(b[3] || "").toUpperCase()}</b>: ${b[4] || ""} → ${b[5] || ""} | <b>${b[11] || ""}</b><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[8] || ""} • ${b[9] || 0} km • Surge: ${b[10] || "No"}</small></div>`
-          ).join("");
+          bDiv.innerHTML = data.bookings.map(b => {
+            const pCoords = parseLatLng(b[6]);
+            let nearText = "";
+            if (pCoords && onlineDrivers.length) {
+              const nearest = onlineDrivers
+                .map(od => ({ ...od, km: Number(distKm(od.lat, od.lng, pCoords.lat, pCoords.lng)) }))
+                .sort((a, b) => a.km - b.km)[0];
+              if (nearest) {
+                nearText = ` • <b>Nearest Online Driver (${nearest.name}): ${nearest.km} km away</b>`;
+              }
+            }
+            return `<div class='row'><b>${String(b[3] || "").toUpperCase()}</b>: ${b[4] || ""} → ${b[5] || ""} | <b>${b[11] || ""}</b><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[8] || ""} • Trip: ${b[9] || 0} km • Surge: ${b[10] || "No"}${nearText}</small></div>`;
+          }).join("");
         }
+
+        document.getElementById("lastSyncTxt").textContent = `15s Auto Sync Active • Last Updated: ${new Date().toLocaleTimeString()}`;
       } catch (e) {
         document.getElementById("driversOut").textContent = "பிழை: " + e.message;
       }
