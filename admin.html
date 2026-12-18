@@ -8,7 +8,7 @@
   <title>JAS ROYAL MOBILITY — PREMIUM TRAVEL AND TRANSPORT</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230F172A'/><circle cx='64' cy='64' r='42' fill='%23FDE047'/><text x='64' y='78' font-family='Georgia,serif' font-size='40' font-weight='900' text-anchor='middle' fill='%230F172A'>JR</text></svg>" />
-  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#007A40" />
   <style>
     :root {
       --ola-green: #00A859;
@@ -26,18 +26,20 @@
       color: #fff; padding: 16px 18px; position: sticky; top: 0; z-index: 1000;
     }
     .brand-title {
-      font-size: 1.42rem;
+      display: block;
+      font-size: 1.45rem;
       font-weight: 900;
       letter-spacing: 0.7px;
       text-transform: uppercase;
       line-height: 1.15;
     }
     .brand-tagline {
+      display: block;
       font-size: 0.82rem;
       font-weight: 700;
       color: var(--ola-lime);
-      letter-spacing: 0.5px;
-      margin-top: 3px;
+      letter-spacing: 0.6px;
+      margin-top: 4px;
       text-transform: uppercase;
     }
     .portal-nav {
@@ -68,12 +70,8 @@
     input, select { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.92rem; }
     .btn { padding: 10px 14px; border: none; border-radius: 10px; background: var(--ola-green); color: #fff; font-weight: 800; cursor: pointer; }
     .assign-btn { padding: 7px 11px; border: none; border-radius: 8px; background: #0F172A; color: var(--ola-lime); font-weight: 800; font-size: 0.78rem; cursor: pointer; margin-top: 8px; }
-    #amap { width: 100%; height: 350px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; background: #E2E8F0; }
-    .row {
-      padding: 12px; border: 1px solid var(--border); border-radius: 10px;
-      margin-bottom: 8px; background: #FAFDFB; font-size: 0.88rem;
-      cursor: pointer; transition: border-color 0.15s, background 0.15s;
-    }
+    #amap { width: 100%; height: 350px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; background: #E6F4EA; }
+    .row { padding: 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: #FAFDFB; font-size: 0.88rem; cursor: pointer; }
     .row:hover { border-color: var(--ola-green); background: #ECFDF5; }
     .on { background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
     .off { background: #FEE2E2; color: #991B1B; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
@@ -125,11 +123,7 @@
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyfYOZPXqHsg66Ti4AfccPVJOLGu4_g8IP--FicPPp7Je81LO-KllpDAUBA2SaU9eAc/exec";
     const FIREBASE_DB_URL = "https://jas-royal-mobility-default-rtdb.asia-southeast1.firebasedatabase.app";
     const PIN = "2026";
-    let amap = null;
-    let layerGroup = null;
-    let driverMarkers = [];
-    let autoTimer = null;
-    let latestDriversList = [];
+    let amap = null, layerGroup = null, driverMarkers = [], autoTimer = null, latestDriversList = [];
 
     function unlock() {
       if (document.getElementById("pinBox").value.trim() === PIN) {
@@ -141,7 +135,7 @@
         layerGroup = L.layerGroup().addTo(amap);
         refreshAll();
         clearInterval(autoTimer);
-        autoTimer = setInterval(refreshAll, 6000);
+        autoTimer = setInterval(refreshAll, 5000);
       } else {
         document.getElementById("errTxt").textContent = "PIN தவறானது.";
       }
@@ -166,12 +160,7 @@
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          type: "accept_ride",
-          row: rowNum,
-          driverName: dName || "Admin Assigned Driver",
-          vehicleNo: vNo || ""
-        })
+        body: JSON.stringify({ type: "accept_ride", row: rowNum, driverName: dName || "Admin Assigned Driver", vehicleNo: vNo || "" })
       });
       setTimeout(refreshAll, 1000);
     }
@@ -207,12 +196,9 @@
           dDiv.innerHTML = latestDriversList.map((d, idx) => {
             const st = String(d[4] || "Offline");
             const badge = st.toLowerCase().includes("online") ? "on" : "off";
-            const lat = Number(d[5]);
-            const lng = Number(d[6]);
-            const lastTime = d[8] ? String(d[8]) : "";
+            const lat = Number(d[5]), lng = Number(d[6]), lastTime = d[8] ? String(d[8]) : "";
             if (lat && lng) {
-              const popupHtml = `<b>${d[0]}</b> (${d[2]})<br>Phone: ${d[1] || "-"}<br>Status: <b>${st}</b><br>Last Seen: ${lastTime}`;
-              const mObj = L.marker([lat, lng]).addTo(layerGroup).bindPopup(popupHtml);
+              const mObj = L.marker([lat, lng]).addTo(layerGroup).bindPopup(`<b>${d[0]}</b> (${d[2]})<br>Phone: ${d[1] || "-"}<br>Status: <b>${st}</b><br>Last Seen: ${lastTime}`);
               driverMarkers[idx] = { lat, lng, marker: mObj };
             }
             const waDriverLink = d[1] ? `https://wa.me/91${String(d[1]).replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(`JAS ROYAL MOBILITY: ${d[0]}, please update trip status.`)}` : "";
