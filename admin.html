@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JAS ROYAL MOBILITY — Admin Live Control</title>
+  <title>JAS ROYAL MOBILITY — ADMIN CONTROL</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -21,17 +21,17 @@
       background: linear-gradient(135deg, var(--ola-dark), var(--ola-green));
       color: #fff; padding: 16px 18px; position: sticky; top: 0; z-index: 1000;
     }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; }
-    .brand { font-size: 1.25rem; font-weight: 900; }
-    .pill { background: var(--ola-lime); color: #0F172A; font-size: 0.72rem; font-weight: 900; padding: 4px 10px; border-radius: 999px; }
-    .nav { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    .nav a { text-decoration: none; color: #fff; background: rgba(255,255,255,0.16); padding: 7px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; }
-    .nav a.active { background: var(--ola-lime); color: #0F172A; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand-wrap { display: flex; flex-direction: column; }
+    .brand { font-size: 1.35rem; font-weight: 900; letter-spacing: 0.6px; line-height: 1.15; }
+    .brand-sub { font-size: 0.78rem; font-weight: 800; color: var(--ola-lime); letter-spacing: 0.5px; margin-top: 2px; text-transform: uppercase; }
+    .pill { background: var(--ola-lime); color: #0F172A; font-size: 0.72rem; font-weight: 900; padding: 5px 11px; border-radius: 999px; }
     .wrap { max-width: 1020px; margin: 16px auto; padding: 0 14px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
     h2 { font-size: 1rem; font-weight: 900; color: var(--ola-dark); margin-bottom: 10px; }
-    input { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.95rem; }
+    input, select { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.92rem; }
     .btn { padding: 10px 14px; border: none; border-radius: 10px; background: var(--ola-green); color: #fff; font-weight: 800; cursor: pointer; }
+    .assign-btn { padding: 7px 11px; border: none; border-radius: 8px; background: #0F172A; color: var(--ola-lime); font-weight: 800; font-size: 0.78rem; cursor: pointer; margin-top: 8px; }
     #amap { width: 100%; height: 350px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; }
     .row {
       padding: 12px; border: 1px solid var(--border); border-radius: 10px;
@@ -48,13 +48,11 @@
 <body>
   <header>
     <div class="top-bar">
-      <div class="brand">JAS ROYAL MOBILITY</div>
-      <div class="pill">PAN-INDIA LIVE RADAR (12s)</div>
-    </div>
-    <div class="nav">
-      <a href="index.html">Customer Booking</a>
-      <a href="driver.html">Driver Live App</a>
-      <a class="active" href="admin.html">Admin Control</a>
+      <div class="brand-wrap">
+        <div class="brand">JAS ROYAL MOBILITY</div>
+        <div class="brand-sub">PREMIUM TRAVEL AND TRANSPORT</div>
+      </div>
+      <div class="pill">ADMIN CONTROL</div>
     </div>
   </header>
 
@@ -71,16 +69,16 @@
     <div id="panel" style="display:none;">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
-          <h2 style="margin:0;">All States / Pan-India Live Drivers Radar (Auto 12s)</h2>
+          <h2 style="margin:0;">Drivers Location Map & Status</h2>
           <button type="button" class="btn" onclick="refreshAll()">Refresh Now</button>
         </div>
-        <p class="tap-tip" id="lastSyncTxt">TN, KA, KL, AP, TS, PY அல்லது டெல்லி/பிற மாநிலங்கள் எங்கிருந்து டிரைவர் லாகின் செய்தாலும் மேப்பில் காட்டும். டிரைவரைத் தட்டினால் அவர் இருப்பிடத்திற்கு ஜூம் ஆகும்.</p>
+        <p class="tap-tip" id="lastSyncTxt">டிரைவரைத் தட்டினால் மேப்பில் அவர் இருப்பிடத்திற்கு ஜூம் ஆகும்.</p>
         <div id="amap"></div>
         <div id="driversOut">Loading...</div>
       </div>
 
       <div class="card">
-        <h2>Live Bookings & Trip Status</h2>
+        <h2>Bookings & Manual Dispatch Control</h2>
         <div id="bookingsOut">Loading...</div>
       </div>
     </div>
@@ -88,12 +86,13 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyfYOZPXqHsg66Ti4AfccPVJOLGu4_g8IP--FicPPp7Je81LO-KllpDAUBA2SaU9eAc/exec";
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwYwsQWGvbEkuiELAFH9AiEv_Dh2ZSdxAknz513givmxp28L5EILP4oEIi-0fJAvERM/exec";
     const PIN = "2026";
     let amap = null;
     let layerGroup = null;
     let driverMarkers = [];
     let autoTimer = null;
+    let latestDriversList = [];
 
     function unlock() {
       if (document.getElementById("pinBox").value.trim() === PIN) {
@@ -121,18 +120,37 @@
       document.getElementById("amap").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
+    async function adminAssignDriver(rowNum, selectId) {
+      const sel = document.getElementById(selectId);
+      if (!sel || !sel.value) return;
+      const [dName, vNo] = sel.value.split("||");
+      await fetch(WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          type: "accept_ride",
+          row: rowNum,
+          driverName: dName || "Admin Assigned Driver",
+          vehicleNo: vNo || ""
+        })
+      });
+      setTimeout(refreshAll, 1200);
+    }
+
     async function refreshAll() {
       try {
         const res = await fetch(WEB_APP_URL);
         const data = await res.json();
         layerGroup.clearLayers();
         driverMarkers = [];
+        latestDriversList = data.drivers || [];
 
         const dDiv = document.getElementById("driversOut");
-        if (!data.drivers || !data.drivers.length) {
+        if (!latestDriversList.length) {
           dDiv.innerHTML = "<div class='row'>டிரைவர் விவரங்கள் இல்லை.</div>";
         } else {
-          dDiv.innerHTML = data.drivers.map((d, idx) => {
+          dDiv.innerHTML = latestDriversList.map((d, idx) => {
             const st = String(d[4] || "Offline");
             const badge = st.toLowerCase().includes("online") ? "on" : "off";
             const lat = Number(d[5]);
@@ -152,17 +170,31 @@
           }).join("");
         }
 
+        const driverOptionsHtml = latestDriversList
+          .map(d => `<option value="${String(d[0] || "").replace(/"/g, "")}||${String(d[2] || "").replace(/"/g, "")}">${d[0]} (${d[2]}) - ${d[4] || ""}</option>`)
+          .join("");
+
         const bDiv = document.getElementById("bookingsOut");
         if (!data.bookings || !data.bookings.length) {
           bDiv.innerHTML = "<div class='row'>புக்கிங்குகள் எதுவும் இல்லை.</div>";
         } else {
-          bDiv.innerHTML = data.bookings.map(item => {
+          bDiv.innerHTML = data.bookings.map((item, bIdx) => {
             const b = item.data || item;
-            return `<div class='row'><b>${String(b[3] || "").toUpperCase()}</b>: ${b[4] || ""} → ${b[5] || ""} | <b>${b[10] || ""}</b> • <b>Status: ${b[11] || "New Request"}</b><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[7] || ""} • Trip: ${b[8] || 0} km • Surge: ${b[9] || "No"}</small></div>`;
+            const rowNum = Number(item.row || 0);
+            const selId = `assignSel_${bIdx}`;
+            const isOpen = String(b[11] || "").toLowerCase().includes("new request");
+            return `<div class='row'>
+              <b>${String(b[3] || "").toUpperCase()}</b>: ${b[4] || ""} → ${b[5] || ""} | <b>${b[10] || ""}</b> • <b>Status: ${b[11] || "New Request"}</b>
+              <br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[7] || ""} • Trip: ${b[8] || 0} km • Surge: ${b[9] || "No"}</small>
+              ${(isOpen && rowNum && driverOptionsHtml) ? `<div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;" onclick="event.stopPropagation();">
+                <select id="${selId}">${driverOptionsHtml}</select>
+                <button type="button" class="assign-btn" onclick="adminAssignDriver(${rowNum}, '${selId}')">Assign Driver</button>
+              </div>` : ""}
+            </div>`;
           }).join("");
         }
 
-        document.getElementById("lastSyncTxt").textContent = `Pan-India 12s Auto Radar Active • Last Updated: ${new Date().toLocaleTimeString()}`;
+        document.getElementById("lastSyncTxt").textContent = `Last Sync: ${new Date().toLocaleTimeString()} • டிரைவரைத் தட்டினால் மேப்பில் அவர் இருப்பிடத்திற்கு ஜூம் ஆகும்.`;
       } catch (e) {
         document.getElementById("driversOut").textContent = "பிழை: " + e.message;
       }
@@ -170,3 +202,4 @@
   </script>
 </body>
 </html>
+
