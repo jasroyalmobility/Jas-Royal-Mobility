@@ -167,20 +167,6 @@
       dmap.setView([lat, lng], 15);
     }
 
-    function distKm(lat1, lng1, lat2, lng2) {
-      if (!lat1 || !lng1 || !lat2 || !lng2) return null;
-      const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLng = (lng2 - lng1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
-      return ((2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) * 1.25).toFixed(1);
-    }
-
-    function parseLatLng(str) {
-      const m = String(str || "").match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
-      return m ? { lat: Number(m[1]), lng: Number(m[2]) } : null;
-    }
-
     if (navigator.geolocation) {
       navigator.geolocation.watchPosition((pos) => {
         gpsActive = true;
@@ -253,28 +239,26 @@
 
         const topItem = data.bookings[0];
         const topB = topItem.data || topItem;
-        const topKey = `${topItem.row || ""}_${topB[0] || ""}_${topB[1] || ""}_${topB[11] || ""}`;
+        const topKey = `${topItem.row || ""}_${topB[0] || ""}_${topB[1] || ""}_${topB[10] || ""}`;
 
         if (lastTopBookingKey !== null && topKey !== lastTopBookingKey) {
           highlightedKey = topKey;
           playBookingBeep();
-          showMsg("ok", `புதிய புக்கிங் வந்துள்ளது! ${topB[1] || "Customer"} • ${topB[11] || ""}`);
+          showMsg("ok", `புதிய புக்கிங் வந்துள்ளது! ${topB[1] || "Customer"} • ${topB[10] || ""}`);
         }
         lastTopBookingKey = topKey;
 
         out.innerHTML = data.bookings.slice(0, 6).map(item => {
           const b = item.data || item;
           const rowNum = item.row || "";
-          const key = `${rowNum}_${b[0] || ""}_${b[1] || ""}_${b[11] || ""}`;
+          const key = `${rowNum}_${b[0] || ""}_${b[1] || ""}_${b[10] || ""}`;
           const isAlert = highlightedKey && key === highlightedKey;
-          const pCoords = parseLatLng(b[6]);
-          const dToPickup = pCoords ? distKm(coords.lat, coords.lng, pCoords.lat, pCoords.lng) : null;
           return `<div class="ride-card ${isAlert ? "new-alert" : ""}">
             ${isAlert ? `<span class="alert-tag">NEW BOOKING ALERT</span><br>` : ""}
-            <b>${b[1] || "Customer"}</b> (${b[2] || "-"}) • <b>${b[11] || ""}</b> • <b>Status: ${b[12] || "New Request"}</b><br>
+            <b>${b[1] || "Customer"}</b> (${b[2] || "-"}) • <b>${b[10] || ""}</b> • <b>Status: ${b[11] || "New Request"}</b><br>
             <b>Pickup:</b> ${b[4] || "-"}<br>
             <b>Drop:</b> ${b[5] || "-"}<br>
-            <small>Trip: ${b[9] || 0} km • Vehicle: ${b[8] || "-"} • <b>Pickup தூரம்: ${dToPickup ? dToPickup + " km" : "-"}</b></small>
+            <small>Trip: ${b[8] || 0} km • Vehicle: ${b[7] || "-"} • Surge: ${b[9] || "No"}</small>
             ${rowNum ? `<div class="trip-actions">
               <button type="button" class="start-b" onclick="updateTripStatus(${rowNum}, 'Trip Started')">START TRIP</button>
               <button type="button" class="end-b" onclick="updateTripStatus(${rowNum}, 'Completed')">END TRIP</button>
