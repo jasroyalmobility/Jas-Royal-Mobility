@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-title" content="JAS ROYAL MOBILITY" />
   <meta name="application-name" content="JAS ROYAL MOBILITY" />
-  <title>JAS ROYAL MOBILITY PREMIUM TRAVEL AND TRANSPORT</title>
+  <title>JAS ROYAL MOBILITY — PREMIUM TRAVEL AND TRANSPORT</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230F172A'/><circle cx='64' cy='64' r='42' fill='%23FDE047'/><text x='64' y='78' font-family='Georgia,serif' font-size='40' font-weight='900' text-anchor='middle' fill='%230F172A'>JR</text></svg>" />
   <link rel="manifest" href="manifest.json" />
@@ -25,12 +25,20 @@
       background: linear-gradient(135deg, var(--ola-dark), var(--ola-green));
       color: #fff; padding: 16px 18px; position: sticky; top: 0; z-index: 1000;
     }
-    .brand-main {
-      font-size: 1.32rem;
+    .brand-title {
+      font-size: 1.42rem;
       font-weight: 900;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.7px;
       text-transform: uppercase;
-      line-height: 1.2;
+      line-height: 1.15;
+    }
+    .brand-tagline {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ola-lime);
+      letter-spacing: 0.5px;
+      margin-top: 3px;
+      text-transform: uppercase;
     }
     .portal-nav {
       display: flex;
@@ -75,7 +83,8 @@
 </head>
 <body>
   <header>
-    <div class="brand-main">JAS ROYAL MOBILITY PREMIUM TRAVEL AND TRANSPORT</div>
+    <div class="brand-title">JAS ROYAL MOBILITY</div>
+    <div class="brand-tagline">PREMIUM TRAVEL AND TRANSPORT</div>
     <nav class="portal-nav">
       <a class="nav-pill" href="index.html">Customer Booking</a>
       <a class="nav-pill" href="driver.html">Driver Duty</a>
