@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JAS ROYAL MOBILITY — ADMIN CONTROL</title>
+  <meta name="apple-mobile-web-app-title" content="JAS ROYAL MOBILITY" />
+  <meta name="application-name" content="JAS ROYAL MOBILITY" />
+  <title>JAS ROYAL MOBILITY PREMIUM TRAVEL AND TRANSPORT</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230F172A'/><circle cx='64' cy='64' r='42' fill='%23FDE047'/><text x='64' y='78' font-family='Georgia,serif' font-size='40' font-weight='900' text-anchor='middle' fill='%230F172A'>JR</text></svg>" />
+  <link rel="manifest" href="manifest.json" />
   <style>
     :root {
       --ola-green: #00A859;
@@ -21,18 +25,42 @@
       background: linear-gradient(135deg, var(--ola-dark), var(--ola-green));
       color: #fff; padding: 16px 18px; position: sticky; top: 0; z-index: 1000;
     }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .brand-wrap { display: flex; flex-direction: column; }
-    .brand { font-size: 1.35rem; font-weight: 900; letter-spacing: 0.6px; line-height: 1.15; }
-    .brand-sub { font-size: 0.78rem; font-weight: 800; color: var(--ola-lime); letter-spacing: 0.5px; margin-top: 2px; text-transform: uppercase; }
-    .pill { background: var(--ola-lime); color: #0F172A; font-size: 0.72rem; font-weight: 900; padding: 5px 11px; border-radius: 999px; }
+    .brand-main {
+      font-size: 1.32rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+    .portal-nav {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .nav-pill {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .nav-pill.active {
+      background: var(--ola-lime);
+      color: #0F172A;
+      border-color: var(--ola-lime);
+    }
     .wrap { max-width: 1020px; margin: 16px auto; padding: 0 14px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
     h2 { font-size: 1rem; font-weight: 900; color: var(--ola-dark); margin-bottom: 10px; }
     input, select { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.92rem; }
     .btn { padding: 10px 14px; border: none; border-radius: 10px; background: var(--ola-green); color: #fff; font-weight: 800; cursor: pointer; }
     .assign-btn { padding: 7px 11px; border: none; border-radius: 8px; background: #0F172A; color: var(--ola-lime); font-weight: 800; font-size: 0.78rem; cursor: pointer; margin-top: 8px; }
-    #amap { width: 100%; height: 350px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; }
+    #amap { width: 100%; height: 350px; border-radius: 12px; border: 1.5px solid var(--border); margin-bottom: 12px; background: #E2E8F0; }
     .row {
       padding: 12px; border: 1px solid var(--border); border-radius: 10px;
       margin-bottom: 8px; background: #FAFDFB; font-size: 0.88rem;
@@ -42,18 +70,17 @@
     .on { background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
     .off { background: #FEE2E2; color: #991B1B; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.75rem; }
     .tap-tip { font-size: 0.78rem; color: #475569; margin-bottom: 8px; }
-    .call-link { display: inline-block; margin-top: 6px; color: var(--ola-dark); font-weight: 800; text-decoration: none; }
+    .call-link { display: inline-block; margin-top: 6px; margin-right: 12px; color: var(--ola-dark); font-weight: 800; text-decoration: none; }
   </style>
 </head>
 <body>
   <header>
-    <div class="top-bar">
-      <div class="brand-wrap">
-        <div class="brand">JAS ROYAL MOBILITY</div>
-        <div class="brand-sub">PREMIUM TRAVEL AND TRANSPORT</div>
-      </div>
-      <div class="pill">ADMIN CONTROL</div>
-    </div>
+    <div class="brand-main">JAS ROYAL MOBILITY PREMIUM TRAVEL AND TRANSPORT</div>
+    <nav class="portal-nav">
+      <a class="nav-pill" href="index.html">Customer Booking</a>
+      <a class="nav-pill" href="driver.html">Driver Duty</a>
+      <a class="nav-pill active" href="admin.html">Admin Control</a>
+    </nav>
   </header>
 
   <div class="wrap">
@@ -86,7 +113,8 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwYwsQWGvbEkuiELAFH9AiEv_Dh2ZSdxAknz513givmxp28L5EILP4oEIi-0fJAvERM/exec";
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyfYOZPXqHsg66Ti4AfccPVJOLGu4_g8IP--FicPPp7Je81LO-KllpDAUBA2SaU9eAc/exec";
+    const FIREBASE_DB_URL = "https://jas-royal-mobility-default-rtdb.asia-southeast1.firebasedatabase.app";
     const PIN = "2026";
     let amap = null;
     let layerGroup = null;
@@ -98,12 +126,13 @@
       if (document.getElementById("pinBox").value.trim() === PIN) {
         document.getElementById("lockCard").style.display = "none";
         document.getElementById("panel").style.display = "block";
-        amap = L.map("amap").setView([20.5937, 78.9629], 5);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(amap);
+        amap = L.map("amap").setView([12.8342, 79.7036], 10);
+        const aTile = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { crossOrigin: true }).addTo(amap);
+        setTimeout(() => { amap.invalidateSize(true); aTile.redraw(); }, 400);
         layerGroup = L.layerGroup().addTo(amap);
         refreshAll();
         clearInterval(autoTimer);
-        autoTimer = setInterval(refreshAll, 12000);
+        autoTimer = setInterval(refreshAll, 6000);
       } else {
         document.getElementById("errTxt").textContent = "PIN தவறானது.";
       }
@@ -135,7 +164,7 @@
           vehicleNo: vNo || ""
         })
       });
-      setTimeout(refreshAll, 1200);
+      setTimeout(refreshAll, 1000);
     }
 
     async function refreshAll() {
@@ -145,6 +174,22 @@
         layerGroup.clearLayers();
         driverMarkers = [];
         latestDriversList = data.drivers || [];
+
+        if (FIREBASE_DB_URL) {
+          try {
+            const fbD = await fetch(`${FIREBASE_DB_URL}/live_drivers.json`).then(r => r.json());
+            if (fbD && typeof fbD === "object") {
+              Object.values(fbD).forEach(fd => {
+                const idx = latestDriversList.findIndex(d => String(d[2] || "").trim().toUpperCase() === String(fd.vehicleNo || "").trim().toUpperCase());
+                if (idx >= 0 && fd.lat && fd.lng) {
+                  latestDriversList[idx][4] = fd.status || latestDriversList[idx][4];
+                  latestDriversList[idx][5] = fd.lat;
+                  latestDriversList[idx][6] = fd.lng;
+                }
+              });
+            }
+          } catch (e) {}
+        }
 
         const dDiv = document.getElementById("driversOut");
         if (!latestDriversList.length) {
@@ -156,16 +201,16 @@
             const lat = Number(d[5]);
             const lng = Number(d[6]);
             const lastTime = d[8] ? String(d[8]) : "";
-            let mObj = null;
             if (lat && lng) {
               const popupHtml = `<b>${d[0]}</b> (${d[2]})<br>Phone: ${d[1] || "-"}<br>Status: <b>${st}</b><br>Last Seen: ${lastTime}`;
-              mObj = L.marker([lat, lng]).addTo(layerGroup).bindPopup(popupHtml);
+              const mObj = L.marker([lat, lng]).addTo(layerGroup).bindPopup(popupHtml);
               driverMarkers[idx] = { lat, lng, marker: mObj };
             }
+            const waDriverLink = d[1] ? `https://wa.me/91${String(d[1]).replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(`JAS ROYAL MOBILITY: ${d[0]}, please update trip status.`)}` : "";
             return `<div class='row' onclick='focusDriver(${idx})'>
               <b>${d[0]}</b> (${d[2]}) • Phone: <b>${d[1] || "-"}</b> • <span class='${badge}'>${st}</span>
               <br><small>${d[3] || ""} • Last Loc: ${lat && lng ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : "No GPS"} • Time: ${lastTime} • <i>Tap to locate</i></small>
-              ${d[1] ? `<br><a class='call-link' href='tel:${d[1]}' onclick='event.stopPropagation();'>📞 Call Driver</a>` : ""}
+              ${d[1] ? `<br><a class='call-link' href='tel:${d[1]}' onclick='event.stopPropagation();'>Call Driver</a><a class='call-link' target='_blank' href='${waDriverLink}' onclick='event.stopPropagation();'>WhatsApp Driver</a>` : ""}
             </div>`;
           }).join("");
         }
@@ -202,4 +247,3 @@
   </script>
 </body>
 </html>
-
