@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-title" content="JAS ROYAL MOBILITY" />
   <meta name="application-name" content="JAS ROYAL MOBILITY" />
-  <title>JAS ROYAL MOBILITY PREMIUM TRAVEL AND TRANSPORT</title>
+  <title>JAS ROYAL MOBILITY — PREMIUM TRAVEL AND TRANSPORT</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230F172A'/><circle cx='64' cy='64' r='42' fill='%23FDE047'/><text x='64' y='78' font-family='Georgia,serif' font-size='40' font-weight='900' text-anchor='middle' fill='%230F172A'>JR</text></svg>" />
   <link rel="manifest" href="manifest.json" />
@@ -26,12 +26,22 @@
       background: linear-gradient(135deg, var(--ola-dark), var(--ola-green));
       color: #fff; padding: 16px 18px; position: sticky; top: 0; z-index: 1000;
     }
-    .brand-main {
-      font-size: 1.32rem;
+    .brand-title {
+      display: block;
+      font-size: 1.45rem;
       font-weight: 900;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.7px;
       text-transform: uppercase;
-      line-height: 1.2;
+      line-height: 1.15;
+    }
+    .brand-tagline {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ola-lime);
+      letter-spacing: 0.6px;
+      margin-top: 4px;
+      text-transform: uppercase;
     }
     .portal-nav {
       display: flex;
@@ -61,6 +71,9 @@
     h2 { font-size: 1rem; font-weight: 900; color: var(--ola-dark); margin-bottom: 10px; }
     label { display: block; font-size: 0.82rem; font-weight: 800; margin-bottom: 5px; }
     input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 0.92rem; margin-bottom: 11px; }
+    .profile-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .profile-tag { font-size: 0.76rem; font-weight: 800; color: var(--ola-dark); background: #ECFDF5; padding: 5px 10px; border-radius: 999px; border: 1px solid #A7F3D0; }
+    .save-prof-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--ola-dark); background: #fff; color: var(--ola-dark); font-size: 0.76rem; font-weight: 800; cursor: pointer; }
     .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .on { padding: 13px; border: none; border-radius: 12px; background: var(--ola-green); color: #fff; font-weight: 900; cursor: pointer; }
     .off { padding: 13px; border: none; border-radius: 12px; background: #DC2626; color: #fff; font-weight: 900; cursor: pointer; }
@@ -113,7 +126,8 @@
 </head>
 <body>
   <header>
-    <div class="brand-main">JAS ROYAL MOBILITY PREMIUM TRAVEL AND TRANSPORT</div>
+    <div class="brand-title">JAS ROYAL MOBILITY</div>
+    <div class="brand-tagline">PREMIUM TRAVEL AND TRANSPORT</div>
     <nav class="portal-nav">
       <a class="nav-pill" href="index.html">Customer Booking</a>
       <a class="nav-pill active" href="driver.html">Driver Duty</a>
@@ -124,18 +138,22 @@
   <div class="wrap">
     <div>
       <div class="card">
-        <h2>Driver Duty & Live GPS</h2>
+        <div class="profile-bar">
+          <h2 style="margin:0;">Driver Duty & Live GPS</h2>
+          <span class="profile-tag" id="profSavedBadge">Saved Profile Ready</span>
+        </div>
+
         <label for="dName">Driver Name</label>
-        <input id="dName" type="text" placeholder="Driver Name" />
+        <input id="dName" type="text" placeholder="Driver Name" oninput="saveDriverProfile()" />
 
         <label for="dPhone">Mobile</label>
-        <input id="dPhone" type="tel" placeholder="98400..." />
+        <input id="dPhone" type="tel" placeholder="98400..." oninput="saveDriverProfile()" />
 
         <label for="vNo">Vehicle Number</label>
-        <input id="vNo" type="text" placeholder="TN21AB1234" />
+        <input id="vNo" type="text" placeholder="TN21AB1234" oninput="saveDriverProfile()" />
 
         <label for="vType">Vehicle Category</label>
-        <select id="vType">
+        <select id="vType" onchange="saveDriverProfile()">
           <option value="Sedan">Sedan</option>
           <option value="SUV">SUV</option>
           <option value="SUV Ertiga & Marazzo">SUV Ertiga & Marazzo</option>
@@ -144,12 +162,14 @@
           <option value="Tempo Traveller (Min 12 Seater)">Tempo Traveller (Min 12 Seater)</option>
         </select>
 
-        <div class="btns">
+        <button type="button" class="save-prof-btn" onclick="saveDriverProfile(true)">Update / Lock Profile Details</button>
+
+        <div class="btns" style="margin-top:10px;">
           <button type="button" class="on" onclick="goOnline()">GO ONLINE</button>
           <button type="button" class="off" onclick="goOffline()">GO OFFLINE</button>
         </div>
         <button type="button" class="snd-btn" onclick="playBookingBeep()">Test Alert Sound</button>
-        <div class="sync-badge" id="syncStatus">Duty: Offline • Standby</div>
+        <div class="sync-badge" id="syncStatus">Duty: Offline • Standby (3s Live Sync Ready)</div>
         <div id="msgBox" class="msg"></div>
       </div>
 
@@ -171,6 +191,37 @@
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyfYOZPXqHsg66Ti4AfccPVJOLGu4_g8IP--FicPPp7Je81LO-KllpDAUBA2SaU9eAc/exec";
     const FIREBASE_DB_URL = "https://jas-royal-mobility-default-rtdb.asia-southeast1.firebasedatabase.app";
     const ADMIN_WA = "919790064442";
+    const PROFILE_KEY = "jas_driver_profile_v1";
+
+    function saveDriverProfile(showConfirm = false) {
+      const prof = {
+        driverName: document.getElementById("dName").value.trim(),
+        phone: document.getElementById("dPhone").value.trim(),
+        vehicleNo: document.getElementById("vNo").value.trim().toUpperCase(),
+        vehicleType: document.getElementById("vType").value
+      };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(prof));
+      document.getElementById("profSavedBadge").textContent =
+        prof.driverName ? `${prof.driverName} • ${prof.vehicleType}` : "Auto-Save Active";
+      if (showConfirm) {
+        showMsg("ok", "டிரைவர் விவரங்கள் சேமிக்கப்பட்டது. இனி நேரடியாக GO ONLINE தொட்டால் போதும்.");
+      }
+    }
+
+    function restoreDriverProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        if (!raw) return;
+        const prof = JSON.parse(raw);
+        if (prof.driverName) document.getElementById("dName").value = prof.driverName;
+        if (prof.phone) document.getElementById("dPhone").value = prof.phone;
+        if (prof.vehicleNo) document.getElementById("vNo").value = prof.vehicleNo;
+        if (prof.vehicleType) document.getElementById("vType").value = prof.vehicleType;
+        if (prof.driverName) {
+          document.getElementById("profSavedBadge").textContent = `${prof.driverName} • ${prof.vehicleType || ""}`;
+        }
+      } catch (e) {}
+    }
 
     const savedLast = JSON.parse(localStorage.getItem("jas_last_gps") || "null");
     let coords = savedLast || { lat: 12.8342, lng: 79.7036 };
@@ -250,6 +301,9 @@
       marker.setLatLng([lat, lng]);
       dmap.setView([lat, lng], 15);
       checkDriverMovementAfterAccept();
+      if (isOnline) {
+        pushDriverStatus("Online");
+      }
     }
 
     function extractCoordsFromText(str) {
@@ -361,87 +415,4 @@
         try {
           await fetch(`${FIREBASE_DB_URL}/live_bookings/row_${rowNum}.json`, {
             method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              status: `Accepted by ${dName}${vNo ? ` (${vNo})` : ""}`,
-              acceptedBy: dName,
-              vehicleNo: vNo,
-              updatedAt: Date.now()
-            })
-          });
-        } catch (e) {}
-      }
-
-      await fetch(WEB_APP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          type: "accept_ride",
-          row: rowNum,
-          driverName: dName,
-          vehicleNo: vNo,
-          driverPhone: dPhone
-        })
-      });
-
-      dispatchRow = null;
-      clearInterval(dispatchCountdownTimer);
-      showMsg("ok", `புக்கிங் லாக் செய்யப்பட்டது (${dName}). பிக்கப்பிற்கு நகரும்போது ஆட்டோ இன்டிமேஷன் அனுப்பப்படும்.`);
-      setTimeout(pollBookings, 1000);
-    }
-
-    async function pushDriverStatus(status) {
-      const driverName = document.getElementById("dName").value.trim();
-      const vehicleNo = document.getElementById("vNo").value.trim().toUpperCase();
-      if (!driverName || !vehicleNo) {
-        showMsg("err", "Driver Name மற்றும் Vehicle Number அவசியம்.");
-        return false;
-      }
-      const dPhone = document.getElementById("dPhone").value.trim();
-      const vType = document.getElementById("vType").value;
-      const finalStatus = gpsActive ? status : (status === "Online" ? "Online (GPS Off - Last Seen)" : "Offline");
-
-      if (FIREBASE_DB_URL) {
-        try {
-          const safeKey = (vehicleNo || driverName).replace(/[.#$/[\]]/g, "_");
-          await fetch(`${FIREBASE_DB_URL}/live_drivers/${safeKey}.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              driverName,
-              phone: dPhone,
-              vehicleNo,
-              vehicleType: vType,
-              status: finalStatus,
-              lat: coords.lat,
-              lng: coords.lng,
-              updatedAt: Date.now()
-            })
-          });
-        } catch (e) {}
-      }
-
-      await fetch(WEB_APP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          type: "driver_status",
-          driverName,
-          phone: dPhone,
-          vehicleNo,
-          vehicleType: vType,
-          status: finalStatus,
-          lat: coords.lat,
-          lng: coords.lng
-        })
-      });
-      return true;
-    }
-
-    async function updateTripStatus(rowNum, tripStatus) {
-      if (tripStatus === "Completed" && activeAcceptedRow === rowNum) {
-        activeAcceptedRow = null;
-        acceptedAnchorCoords = null;
-        moveAlertSentForActiveRi
+            headers: { "Content-Type": "applicati
