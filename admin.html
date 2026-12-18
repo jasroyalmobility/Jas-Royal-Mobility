@@ -80,7 +80,7 @@
       </div>
 
       <div class="card">
-        <h2>Live Bookings, Trip Status & Nearest Driver</h2>
+        <h2>Live Bookings & Trip Status</h2>
         <div id="bookingsOut">Loading...</div>
       </div>
     </div>
@@ -94,20 +94,6 @@
     let layerGroup = null;
     let driverMarkers = [];
     let autoTimer = null;
-
-    function distKm(lat1, lng1, lat2, lng2) {
-      if (!lat1 || !lng1 || !lat2 || !lng2) return null;
-      const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLng = (lng2 - lng1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
-      return ((2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) * 1.25).toFixed(1);
-    }
-
-    function parseLatLng(str) {
-      const m = String(str || "").match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
-      return m ? { lat: Number(m[1]), lng: Number(m[2]) } : null;
-    }
 
     function unlock() {
       if (document.getElementById("pinBox").value.trim() === PIN) {
@@ -142,7 +128,6 @@
         layerGroup.clearLayers();
         driverMarkers = [];
 
-        const onlineDrivers = [];
         const dDiv = document.getElementById("driversOut");
         if (!data.drivers || !data.drivers.length) {
           dDiv.innerHTML = "<div class='row'>டிரைவர் விவரங்கள் இல்லை.</div>";
@@ -152,10 +137,7 @@
             const badge = st.toLowerCase().includes("online") ? "on" : "off";
             const lat = Number(d[5]);
             const lng = Number(d[6]);
-            const lastTime = d[8] ? new Date(d[8]).toLocaleTimeString() : "";
-            if (st.toLowerCase().includes("online") && lat && lng) {
-              onlineDrivers.push({ name: d[0], phone: d[1], veh: d[2], lat, lng });
-            }
+            const lastTime = d[8] ? String(d[8]) : "";
             let mObj = null;
             if (lat && lng) {
               const popupHtml = `<b>${d[0]}</b> (${d[2]})<br>Phone: ${d[1] || "-"}<br>Status: <b>${st}</b><br>Last Seen: ${lastTime}`;
@@ -176,17 +158,7 @@
         } else {
           bDiv.innerHTML = data.bookings.map(item => {
             const b = item.data || item;
-            const pCoords = parseLatLng(b[6]);
-            let nearText = "";
-            if (pCoords && onlineDrivers.length) {
-              const nearest = onlineDrivers
-                .map(od => ({ ...od, km: Number(distKm(od.lat, od.lng, pCoords.lat, pCoords.lng)) }))
-                .sort((a, b) => a.km - b.km)[0];
-              if (nearest) {
-                nearText = ` • <b>Nearest Online Driver (${nearest.name} - ${nearest.phone || ""}): ${nearest.km} km away</b>`;
-              }
-            }
-            return `<div class='row'><b>${String(b[3] || "").toUpperCase()}</b>: ${b[4] || ""} → ${b[5] || ""} | <b>${b[11] || ""}</b> • <b>Status: ${b[12] || "New Request"}</b><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[8] || ""} • Trip: ${b[9] || 0} km • Surge: ${b[10] || "No"}${nearText}</small></div>`;
+            return `<div class='row'><b>${String(b[3] || "").toUpperCase()}</b>: ${b[4] || ""} → ${b[5] || ""} | <b>${b[10] || ""}</b> • <b>Status: ${b[11] || "New Request"}</b><br><small>${b[1] || "Guest"} (${b[2] || "-"}) • ${b[7] || ""} • Trip: ${b[8] || 0} km • Surge: ${b[9] || "No"}</small></div>`;
           }).join("");
         }
 
