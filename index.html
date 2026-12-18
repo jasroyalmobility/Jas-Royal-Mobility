@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ta">
 <head>
-  <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#00A859" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>JAS ROYAL MOBILITY — Ola Style Live Booking</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#00A859" />
   <style>
     :root {
       --ola-green: #00A859;
@@ -76,7 +76,7 @@
     .surge-box {
       display: flex; align-items: center; justify-content: space-between;
       background: #F4FCE3; border: 1.5px solid var(--ola-lime); padding: 10px 12px;
-      border-radius: 10px; margin-bottom: 12px; font-weight: 800; font-size: 0.86rem;
+      border-radius: 10px; margin-bottom: 12px; font-weight: 800; font-size: 0.84rem;
     }
     .fare-panel {
       background: #ECFDF5; border: 1.5px solid #A7F3D0; border-radius: 14px; padding: 14px;
@@ -168,12 +168,12 @@
       </div>
 
       <div id="surgeWrap" class="surge-box">
-        <span>Peak Hours Auto Surge (+50%)</span>
+        <span id="surgeText">Auto Peak Hours Surge (+50%) • 6–11 AM & 4–10 PM</span>
         <input id="surge" type="checkbox" style="width:20px;height:20px;margin:0;" onchange="calcFare()" />
       </div>
 
       <div class="fare-panel">
-        <div class="fare-sub" id="ruleLabel">Local Tariff • Basic Fare + KM + 50% Peak Surge</div>
+        <div class="fare-sub" id="ruleLabel">Local Tariff • Basic Fare + KM + Auto 50% Peak Surge</div>
         <div class="fare-big" id="fareOut">₹550</div>
         <div class="fare-sub" id="detailOut">Calculating...</div>
         <div class="extra-note" id="extraNote">Toll Charges, State Permit, Parking, Hills & Other Charges Extra.</div>
@@ -213,6 +213,21 @@
     let pinTarget = "pickup";
     let pickupLatLng = { lat: 12.8342, lng: 79.7036 };
     let dropLatLng = { lat: 12.8900, lng: 79.7200 };
+
+    function isPeakTimeNow() {
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      return (mins >= 6 * 60 && mins <= 11 * 60) || (mins >= 16 * 60 && mins <= 22 * 60);
+    }
+
+    function applyAutoPeakCheckbox() {
+      const cb = document.getElementById("surge");
+      const peak = (mode === "local") && isPeakTimeNow();
+      cb.checked = peak;
+      document.getElementById("surgeText").textContent = peak
+        ? "Peak Hours ACTIVE Now (6–11 AM / 4–10 PM) • +50% Auto Applied"
+        : "Auto Peak Hours Surge (+50%) • 6–11 AM & 4–10 PM";
+    }
 
     const map = L.map("map").setView([pickupLatLng.lat, pickupLatLng.lng], 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -369,7 +384,8 @@
       const surgeWrap = document.getElementById("surgeWrap");
       if (m === "local") {
         surgeWrap.style.display = "flex";
-        document.getElementById("ruleLabel").textContent = "Local Tariff • Basic Fare + KM + 50% Peak Surge";
+        applyAutoPeakCheckbox();
+        document.getElementById("ruleLabel").textContent = "Local Tariff • Basic Fare + KM + Auto 50% Peak Surge";
       } else if (m === "outstation") {
         document.getElementById("surge").checked = false;
         surgeWrap.style.display = "none";
@@ -383,9 +399,13 @@
     }
 
     function calcFare() {
+      if (mode === "local") {
+        const autoPeak = isPeakTimeNow();
+        if (autoPeak) document.getElementById("surge").checked = true;
+      }
       const item = TARIFF[mode][Number(document.getElementById("vehicle").value || 0)];
       const rawVal = Math.max(1, Number(document.getElementById("metricVal").value || 1));
-      const surge = document.getElementById("surge").checked;
+      const surge = (mode === "local") && (document.getElementById("surge").checked || isPeakTimeNow());
 
       let total = 0;
       let detail = "";
@@ -485,6 +505,10 @@
     useLiveGPS();
     loadLiveCabsOnCustomerMap();
     setInterval(loadLiveCabsOnCustomerMap, 12000);
+    setInterval(() => {
+      applyAutoPeakCheckbox();
+      calcFare();
+    }, 30000);
   </script>
 </body>
 </html>
