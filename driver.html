@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JAS ROYAL MOBILITY — PREMIUM TRAVEL AND TRANSPORT</title>
+  <meta name="apple-mobile-web-app-title" content="JAS ROYAL MOBILITY" />
+  <meta name="application-name" content="JAS ROYAL MOBILITY" />
+  <title>JAS ROYAL MOBILITY PREMIUM TRAVEL AND TRANSPORT</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230F172A'/><circle cx='64' cy='64' r='42' fill='%23FDE047'/><text x='64' y='78' font-family='Georgia,serif' font-size='40' font-weight='900' text-anchor='middle' fill='%230F172A'>JR</text></svg>" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#00A859" />
+  <meta name="theme-color" content="#007A40" />
   <style>
     :root {
       --ola-green: #00A859;
@@ -23,11 +26,35 @@
       background: linear-gradient(135deg, var(--ola-dark), var(--ola-green));
       color: #fff; padding: 16px 18px; position: sticky; top: 0; z-index: 1000;
     }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .brand-wrap { display: flex; flex-direction: column; }
-    .brand { font-size: 1.35rem; font-weight: 900; letter-spacing: 0.6px; line-height: 1.15; }
-    .brand-sub { font-size: 0.78rem; font-weight: 800; color: var(--ola-lime); letter-spacing: 0.5px; margin-top: 2px; text-transform: uppercase; }
-    .pill { background: var(--ola-lime); color: #0F172A; font-size: 0.72rem; font-weight: 900; padding: 5px 11px; border-radius: 999px; }
+    .brand-main {
+      font-size: 1.32rem;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+    .portal-nav {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .nav-pill {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .nav-pill.active {
+      background: var(--ola-lime);
+      color: #0F172A;
+      border-color: var(--ola-lime);
+    }
     .wrap { max-width: 980px; margin: 16px auto; padding: 0 14px; display: grid; grid-template-columns: 1fr 1.1fr; gap: 16px; }
     @media (max-width: 820px) { .wrap { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
@@ -38,7 +65,7 @@
     .on { padding: 13px; border: none; border-radius: 12px; background: var(--ola-green); color: #fff; font-weight: 900; cursor: pointer; }
     .off { padding: 13px; border: none; border-radius: 12px; background: #DC2626; color: #fff; font-weight: 900; cursor: pointer; }
     .snd-btn { margin-top: 8px; padding: 7px 11px; border-radius: 8px; border: 1.5px solid var(--ola-dark); background: #fff; color: var(--ola-dark); font-size: 0.78rem; font-weight: 800; cursor: pointer; }
-    #dmap { width: 100%; height: 300px; border-radius: 12px; border: 1.5px solid var(--border); }
+    #dmap { width: 100%; height: 300px; border-radius: 12px; border: 1.5px solid var(--border); background: #E2E8F0; }
     .gps-txt { font-size: 0.8rem; color: #475569; margin-top: 8px; line-height: 1.4; }
     .sync-badge { font-size: 0.78rem; font-weight: 800; color: var(--ola-dark); margin-top: 8px; }
     .msg { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 0.86rem; font-weight: 700; display: none; }
@@ -81,17 +108,17 @@
     .start-b { padding: 8px 12px; border: none; border-radius: 8px; background: var(--ola-green); color: #fff; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
     .end-b { padding: 8px 12px; border: none; border-radius: 8px; background: #0F172A; color: var(--ola-lime); font-weight: 800; font-size: 0.78rem; cursor: pointer; }
     .nav-link-b { display: inline-block; padding: 7px 11px; border-radius: 8px; background: #E0F2FE; color: #0369A1; font-weight: 800; font-size: 0.78rem; text-decoration: none; }
+    .wa-link-b { display: inline-block; padding: 7px 11px; border-radius: 8px; background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; font-weight: 800; font-size: 0.78rem; text-decoration: none; }
   </style>
 </head>
 <body>
   <header>
-    <div class="top-bar">
-      <div class="brand-wrap">
-        <div class="brand">JAS ROYAL MOBILITY</div>
-        <div class="brand-sub">PREMIUM TRAVEL AND TRANSPORT</div>
-      </div>
-      <div class="pill">DRIVER DUTY</div>
-    </div>
+    <div class="brand-main">JAS ROYAL MOBILITY PREMIUM TRAVEL AND TRANSPORT</div>
+    <nav class="portal-nav">
+      <a class="nav-pill" href="index.html">Customer Booking</a>
+      <a class="nav-pill active" href="driver.html">Driver Duty</a>
+      <a class="nav-pill" href="admin.html">Admin Control</a>
+    </nav>
   </header>
 
   <div class="wrap">
@@ -121,7 +148,7 @@
           <button type="button" class="on" onclick="goOnline()">GO ONLINE</button>
           <button type="button" class="off" onclick="goOffline()">GO OFFLINE</button>
         </div>
-        <button type="button" class="snd-btn" onclick="playBookingBeep()">🔔 Test Alert Sound</button>
+        <button type="button" class="snd-btn" onclick="playBookingBeep()">Test Alert Sound</button>
         <div class="sync-badge" id="syncStatus">Duty: Offline • Standby</div>
         <div id="msgBox" class="msg"></div>
       </div>
@@ -141,12 +168,19 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwYwsQWGvbEkuiELAFH9AiEv_Dh2ZSdxAknz513givmxp28L5EILP4oEIi-0fJAvERM/exec";
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyfYOZPXqHsg66Ti4AfccPVJOLGu4_g8IP--FicPPp7Je81LO-KllpDAUBA2SaU9eAc/exec";
+    const FIREBASE_DB_URL = "https://jas-royal-mobility-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const ADMIN_WA = "919790064442";
+
     const savedLast = JSON.parse(localStorage.getItem("jas_last_gps") || "null");
     let coords = savedLast || { lat: 12.8342, lng: 79.7036 };
+    let acceptedAnchorCoords = null;
+    let moveAlertSentForActiveRide = false;
+    let activeAcceptedRow = null;
     let gpsActive = false;
     let isOnline = false;
     let syncTimer = null;
+    let fbPollTimer = null;
     let lastTopBookingKey = null;
     let dispatchRow = null;
     let dispatchSecondsLeft = 0;
@@ -155,20 +189,21 @@
     let latestBookingsCache = [];
 
     const dmap = L.map("dmap").setView([coords.lat, coords.lng], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(dmap);
+    const dTile = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { crossOrigin: true }).addTo(dmap);
     const marker = L.marker([coords.lat, coords.lng]).addTo(dmap).bindPopup("Driver Position").openPopup();
+    setTimeout(() => { dmap.invalidateSize(true); dTile.redraw(); }, 600);
 
     function playBookingBeep() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        [0, 0.25].forEach(offset => {
+        [0, 0.22, 0.44].forEach(offset => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "sine";
-          osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
-          gain.gain.setValueAtTime(0.25, ctx.currentTime + offset);
+          osc.frequency.setValueAtTime(920, ctx.currentTime + offset);
+          gain.gain.setValueAtTime(0.28, ctx.currentTime + offset);
           gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -178,13 +213,6 @@
       } catch (e) {}
     }
 
-    function saveLastCoords(lat, lng) {
-      coords = { lat, lng };
-      localStorage.setItem("jas_last_gps", JSON.stringify(coords));
-      marker.setLatLng([lat, lng]);
-      dmap.setView([lat, lng], 15);
-    }
-
     function distKm(lat1, lng1, lat2, lng2) {
       if (!lat1 || !lng1 || !lat2 || !lng2) return null;
       const R = 6371;
@@ -192,6 +220,36 @@
       const dLng = (lng2 - lng1) * Math.PI / 180;
       const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
       return ((2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))) * 1.25).toFixed(1);
+    }
+
+    async function checkDriverMovementAfterAccept() {
+      if (!activeAcceptedRow || !acceptedAnchorCoords || moveAlertSentForActiveRide) return;
+      const movedKm = Number(distKm(acceptedAnchorCoords.lat, acceptedAnchorCoords.lng, coords.lat, coords.lng) || 0);
+      const dName = document.getElementById("dName").value.trim() || "Driver";
+      const vNo = document.getElementById("vNo").value.trim().toUpperCase() || "";
+      if (movedKm >= 0.25) {
+        moveAlertSentForActiveRide = true;
+        await fetch(WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            type: "trip_status",
+            row: activeAcceptedRow,
+            tripStatus: `Moving to Pickup (${movedKm} km moved • ${dName} ${vNo})`,
+            lat: coords.lat,
+            lng: coords.lng
+          })
+        });
+      }
+    }
+
+    function saveLastCoords(lat, lng) {
+      coords = { lat, lng };
+      localStorage.setItem("jas_last_gps", JSON.stringify(coords));
+      marker.setLatLng([lat, lng]);
+      dmap.setView([lat, lng], 15);
+      checkDriverMovementAfterAccept();
     }
 
     function extractCoordsFromText(str) {
@@ -257,11 +315,10 @@
         const isDispatching = isPending && !skippedRows.has(rowNum) && dispatchRow === rowNum && dispatchSecondsLeft > 0;
 
         const pCoords = extractCoordsFromText(b[4]);
-        const dCoords = extractCoordsFromText(b[5]);
         const pickupDist = pCoords ? distKm(coords.lat, coords.lng, pCoords.lat, pCoords.lng) : null;
-        const routeUrl = (pCoords && dCoords)
-          ? `https://www.google.com/maps/dir/?api=1&origin=${coords.lat},${coords.lng}&destination=${pCoords.lat},${pCoords.lng}`
-          : "";
+        const routeUrl = `https://www.google.com/maps/dir/?api=1&origin=${coords.lat},${coords.lng}&destination=${encodeURIComponent(b[4] || "")}`;
+        const waText = encodeURIComponent(`JAS ROYAL MOBILITY ALERT: ${myName || "Driver"} (${myVeh || ""}) status on ${b[1] || "Customer"} - ${statusStr} | Loc: https://www.google.com/maps?q=${coords.lat},${coords.lng}`);
+        const waHref = `https://wa.me/${ADMIN_WA}?text=${waText}`;
 
         return `<div class="ride-card ${isDispatching ? "new-alert" : ""} ${isLockedForOthers ? "locked-other" : ""}">
           ${isDispatching ? `<span class="alert-tag">15s RIDE ALERT (${dispatchSecondsLeft}s)</span><br>` : ""}
@@ -273,7 +330,8 @@
           ${rowNum ? `<div class="trip-actions">
             ${isPending ? `<button type="button" class="accept-b" onclick="acceptRide(${rowNum})">ACCEPT RIDE</button>` : ""}
             ${isDispatching ? `<button type="button" class="skip-b" onclick="skipRide(${rowNum})">SKIP</button>` : ""}
-            ${routeUrl ? `<a class="nav-link-b" target="_blank" href="${routeUrl}">🧭 Route to Pickup</a>` : ""}
+            <a class="nav-link-b" target="_blank" href="${routeUrl}">Route to Pickup</a>
+            <a class="wa-link-b" target="_blank" href="${waHref}">WA Admin</a>
             ${!isLockedForOthers ? `<button type="button" class="start-b" onclick="updateTripStatus(${rowNum}, 'Trip Started')">START TRIP</button>` : ""}
             ${!isLockedForOthers ? `<button type="button" class="end-b" onclick="updateTripStatus(${rowNum}, 'Completed')">END TRIP</button>` : ""}
           </div>` : ""}
@@ -294,6 +352,26 @@
       const dName = document.getElementById("dName").value.trim() || "Driver";
       const vNo = document.getElementById("vNo").value.trim().toUpperCase() || "";
       const dPhone = document.getElementById("dPhone").value.trim() || "";
+
+      activeAcceptedRow = rowNum;
+      acceptedAnchorCoords = { lat: coords.lat, lng: coords.lng };
+      moveAlertSentForActiveRide = false;
+
+      if (FIREBASE_DB_URL) {
+        try {
+          await fetch(`${FIREBASE_DB_URL}/live_bookings/row_${rowNum}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              status: `Accepted by ${dName}${vNo ? ` (${vNo})` : ""}`,
+              acceptedBy: dName,
+              vehicleNo: vNo,
+              updatedAt: Date.now()
+            })
+          });
+        } catch (e) {}
+      }
+
       await fetch(WEB_APP_URL, {
         method: "POST",
         mode: "no-cors",
@@ -306,10 +384,11 @@
           driverPhone: dPhone
         })
       });
+
       dispatchRow = null;
       clearInterval(dispatchCountdownTimer);
-      showMsg("ok", `புக்கிங் லாக் செய்யப்பட்டது (${dName}). மற்ற டிரைவர்களால் இதை எடுக்க முடியாது.`);
-      setTimeout(pollBookings, 1200);
+      showMsg("ok", `புக்கிங் லாக் செய்யப்பட்டது (${dName}). பிக்கப்பிற்கு நகரும்போது ஆட்டோ இன்டிமேஷன் அனுப்பப்படும்.`);
+      setTimeout(pollBookings, 1000);
     }
 
     async function pushDriverStatus(status) {
@@ -319,6 +398,30 @@
         showMsg("err", "Driver Name மற்றும் Vehicle Number அவசியம்.");
         return false;
       }
+      const dPhone = document.getElementById("dPhone").value.trim();
+      const vType = document.getElementById("vType").value;
+      const finalStatus = gpsActive ? status : (status === "Online" ? "Online (GPS Off - Last Seen)" : "Offline");
+
+      if (FIREBASE_DB_URL) {
+        try {
+          const safeKey = (vehicleNo || driverName).replace(/[.#$/[\]]/g, "_");
+          await fetch(`${FIREBASE_DB_URL}/live_drivers/${safeKey}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              driverName,
+              phone: dPhone,
+              vehicleNo,
+              vehicleType: vType,
+              status: finalStatus,
+              lat: coords.lat,
+              lng: coords.lng,
+              updatedAt: Date.now()
+            })
+          });
+        } catch (e) {}
+      }
+
       await fetch(WEB_APP_URL, {
         method: "POST",
         mode: "no-cors",
@@ -326,10 +429,10 @@
         body: JSON.stringify({
           type: "driver_status",
           driverName,
-          phone: document.getElementById("dPhone").value.trim(),
+          phone: dPhone,
           vehicleNo,
-          vehicleType: document.getElementById("vType").value,
-          status: gpsActive ? status : (status === "Online" ? "Online (GPS Off - Last Seen)" : "Offline"),
+          vehicleType: vType,
+          status: finalStatus,
           lat: coords.lat,
           lng: coords.lng
         })
@@ -338,68 +441,7 @@
     }
 
     async function updateTripStatus(rowNum, tripStatus) {
-      await fetch(WEB_APP_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          type: "trip_status",
-          row: rowNum,
-          tripStatus
-        })
-      });
-      showMsg("ok", `Trip Status Updated: ${tripStatus}`);
-      setTimeout(pollBookings, 1200);
-    }
-
-    async function pollBookings() {
-      try {
-        const res = await fetch(WEB_APP_URL);
-        const data = await res.json();
-        latestBookingsCache = data.bookings || [];
-        if (latestBookingsCache.length) {
-          const topItem = latestBookingsCache[0];
-          const topB = topItem.data || topItem;
-          const topRow = Number(topItem.row || 0);
-          const topKey = `${topRow}_${topB[0] || ""}_${topB[1] || ""}_${topB[10] || ""}`;
-          const isPending = String(topB[11] || "").toLowerCase().includes("new request");
-
-          if (lastTopBookingKey !== null && topKey !== lastTopBookingKey && isPending && !skippedRows.has(topRow)) {
-            start15sDispatchWindow(topRow);
-          }
-          lastTopBookingKey = topKey;
-        }
-        renderBookingsList();
-      } catch (e) {}
-    }
-
-    async function goOnline() {
-      const ok = await pushDriverStatus("Online");
-      if (!ok) return;
-      isOnline = true;
-      lastTopBookingKey = null;
-      skippedRows.clear();
-      playBookingBeep();
-      showMsg("ok", "ONLINE ஆனது! புதிய புக்கிங் வந்தால் 15s அலர்ட் மற்றும் பீப் சவுண்ட் வரும்.");
-      document.getElementById("syncStatus").textContent = "Duty: ONLINE • Sync every 12s";
-      clearInterval(syncTimer);
-      await pollBookings();
-      syncTimer = setInterval(async () => {
-        if (!isOnline) return;
-        await pushDriverStatus("Online");
-        await pollBookings();
-        document.getElementById("syncStatus").textContent = `ONLINE • Last Sync: ${new Date().toLocaleTimeString()}`;
-      }, 12000);
-    }
-
-    async function goOffline() {
-      isOnline = false;
-      clearInterval(syncTimer);
-      clearInterval(dispatchCountdownTimer);
-      await pushDriverStatus("Offline");
-      showMsg("ok", "OFFLINE ஆனது. கடைசி லொகேஷன் சேமிக்கப்பட்டுள்ளது.");
-      document.getElementById("syncStatus").textContent = "Duty: OFFLINE • Last Location Saved";
-    }
-  </script>
-</body>
-</html>
+      if (tripStatus === "Completed" && activeAcceptedRow === rowNum) {
+        activeAcceptedRow = null;
+        acceptedAnchorCoords = null;
+        moveAlertSentForActiveRi
