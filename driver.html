@@ -387,5 +387,105 @@
 
     async function pushDriverStatus(status) {
       saveDriverProfile();
-      const driverName = document.getElementById("dName").value.trim();
-     
+            if (!driverName || !vehicleNo) {
+        showMsg("err", "Driver Name மற்றும் Vehicle Number அவசியம்.");
+        return false;
+      }
+      const dPhone = document.getElementById("dPhone").value.trim();
+      const vType = document.getElementById("vType").value;
+      const finalStatus = gpsActive ? status : (status === "Online" ? "Online (GPS Off - Last Seen)" : "Offline");
+
+      if (FIREBASE_DB_URL) {
+        try {
+          const safeKey = (vehicleNo || driverName).replace(/[.#$/[\]]/g, "_");
+          await fetch(`${FIREBASE_DB_URL}/live_drivers/${safeKey}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ driverName, phone: dPhone, vehicleNo, vehicleType: vType, status: finalStatus, lat: coords.lat, lng: coords.lng, updatedAt: Date.now() })
+          });
+        } catch (e) {}
+      }
+
+      await fetch(WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ type: "driver_status", driverName, phone: dPhone, vehicleNo, vehicleType: vType, status: finalStatus, lat: coords.lat, lng: coords.lng })
+      });
+      return true;
+    }
+
+    async function updateTripStatus(rowNum, tripStatus) {
+      if (tripStatus === "Completed" && activeAcceptedRow === rowNum) {
+        activeAcceptedRow = null;
+        acceptedAnchorCoords = null;
+        moveAlertSentForActiveRide = false;
+      }
+      await fetch(WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ type: "trip_status", row: rowNum, tripStatus, lat: coords.lat, lng: coords.lng })
+      });
+      showMsg("ok", `Trip Status Updated: ${tripStatus}`);
+      setTimeout(pollBookings, 1000);
+    }
+
+    async function pollBookings() {
+      try {
+        const res = await fetch(WEB_APP_URL);
+        const data = await res.json();
+        latestBookingsCache = data.bookings || [];
+        if (latestBookingsCache.length) {
+          const topItem = latestBookingsCache[0];
+          const topB = topItem.data || topItem;
+          const topRow = Number(topItem.row || 0);
+          const topKey = `${topRow}_${topB[0] || ""}_${topB[1] || ""}_${topB[10] || ""}`;
+          const isPending = String(topB[11] || "").toLowerCase().includes("new request");
+          if (lastTopBookingKey !== null && topKey !== lastTopBookingKey && isPending && !skippedRows.has(topRow)) {
+            start15sDispatchWindow(topRow);
+          }
+          lastTopBookingKey = topKey;
+        }
+        renderBookingsList();
+      } catch (e) {}
+    }
+
+    async function goOnline() {
+      const ok = await pushDriverStatus("Online");
+      if (!ok) return;
+      isOnline = true;
+      lastTopBookingKey = null;
+      skippedRows.clear();
+      playBookingBeep();
+      showMsg("ok", "ONLINE ஆனது! 3 வினாடிகளுக்கு ஒருமுறை லைவ் சிங்க் நடக்கும்.");
+      document.getElementById("syncStatus").textContent = "Duty: ONLINE • 3s Live Sync Active";
+      clearInterval(syncTimer);
+      clearInterval(fbPollTimer);
+      await pollBookings();
+      fbPollTimer = setInterval(async () => {
+        if (!isOnline) return;
+        await pushDriverStatus("Online");
+        checkDriverMovementAfterAccept();
+      }, 3000);
+      syncTimer = setInterval(async () => {
+        if (!isOnline) return;
+        await pollBookings();
+        document.getElementById("syncStatus").textContent = `ONLINE • 3s Live Sync • ${new Date().toLocaleTimeString()}`;
+      }, 5000);
+    }
+
+    async function goOffline() {
+      isOnline = false;
+      clearInterval(syncTimer);
+      clearInterval(fbPollTimer);
+      clearInterval(dispatchCountdownTimer);
+      await pushDriverStatus("Offline");
+      showMsg("ok", "OFFLINE ஆனது.");
+      document.getElementById("syncStatus").textContent = "Duty: OFFLINE";
+    }
+
+    restoreDriverProfile();
+  </script>
+</body>
+</html>
