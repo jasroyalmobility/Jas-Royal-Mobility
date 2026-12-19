@@ -449,6 +449,193 @@
       }
     }
 
-    function setMode(m) {
+        function setMode(m) {
       mode = m;
-      document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("acti
+      document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.m === m));
+      populateVehicles();
+      syncVehicleConstraints();
+      const surgeWrap = document.getElementById("surgeWrap");
+      if (m === "local") {
+        surgeWrap.style.display = "flex";
+        applyAutoPeakCheckbox();
+        document.getElementById("ruleLabel").textContent = "Local Tariff • Basic Fare + KM + 50% Peak Surge";
+      } else if (m === "outstation") {
+        document.getElementById("surge").checked = false;
+        surgeWrap.style.display = "none";
+        document.getElementById("ruleLabel").textContent = "Outstation Tariff • Min 120 KM + Driver Allowance";
+      } else {
+        document.getElementById("surge").checked = false;
+        surgeWrap.style.display = "none";
+        document.getElementById("ruleLabel").textContent = "Rental Tariff • Min 2 Hrs (Tempo Min 3 Hrs)";
+      }
+      calcFare();
+    }
+
+    function calcFare() {
+      if (mode === "local" && isPeakTimeNow()) document.getElementById("surge").checked = true;
+      const item = TARIFF[mode][Number(document.getElementById("vehicle").value || 0)] || TARIFF[mode][0];
+      const rawVal = Math.max(1, Number(document.getElementById("metricVal").value || 1));
+      const surge = (mode === "local") && (document.getElementById("surge").checked || isPeakTimeNow());
+      let total = 0, detail = "", kmForSheet = rawVal;
+
+      if (mode === "local") {
+        const basePlusKm = item.basic + (rawVal * item.rate);
+        total = surge ? Math.round(basePlusKm * 1.5) : Math.round(basePlusKm);
+        detail = `Basic ₹${item.basic} + (${rawVal} km × ₹${item.rate})${surge ? " + 50% Peak Surge" : ""}`;
+      } else if (mode === "outstation") {
+        const billKm = Math.max(120, rawVal);
+        kmForSheet = billKm;
+        total = (billKm * item.rate) + item.da;
+        detail = `(${billKm} km × ₹${item.rate}) + Driver Allowance ₹${item.da}`;
+      } else {
+        const minH = item.minHours || 2;
+        const hrs = Math.max(minH, rawVal);
+        kmForSheet = hrs;
+        if (item.type === "package") {
+          total = item.pkgFare;
+          detail = `Tempo Traveller Package (${hrs} hrs, Min 3 hrs): ₹${item.pkgFare.toLocaleString("en-IN")}`;
+        } else {
+          total = hrs * item.rate;
+          detail = `${hrs} hrs × ₹${item.rate}/hr (Min ${minH} hrs)`;
+        }
+      }
+
+      document.getElementById("fareOut").textContent = "₹" + total.toLocaleString("en-IN");
+      document.getElementById("detailOut").textContent = detail;
+      return { total, kmForSheet, vehicleName: item.name, surge };
+    }
+
+    function showMsg(type, text) {
+      const el = document.getElementById("msgBox");
+      el.className = "msg " + type;
+      el.style.display = "block";
+      el.innerHTML = text;
+    }
+
+    async function sendBooking() {
+      let pickup = document.getElementById("pickup").value.trim();
+      let drop = document.getElementById("drop").value.trim();
+      if (!pickup) pickup = `${pickupLatLng.lat.toFixed(5)}, ${pickupLatLng.lng.toFixed(5)}`;
+      if (!drop) drop = `${dropLatLng.lat.toFixed(5)}, ${dropLatLng.lng.toFixed(5)}`;
+
+      const f = calcFare();
+      const phoneVal = document.getElementById("custPhone").value.trim() || "-";
+      lastBookedPhone = phoneVal;
+      const btn = document.getElementById("bookBtn");
+      btn.disabled = true;
+      btn.textContent = "Booking...";
+
+      const payload = {
+        type: "booking",
+        customerName: document.getElementById("custName").value.trim() || "Guest",
+        customerPhone: phoneVal,
+        mode,
+        pickup,
+        drop,
+        pickupCoords: `${pickupLatLng.lat.toFixed(5)}, ${pickupLatLng.lng.toFixed(5)}`,
+        dropCoords: `${dropLatLng.lat.toFixed(5)}, ${dropLatLng.lng.toFixed(5)}`,
+        vehicle: f.vehicleName,
+        km: f.kmForSheet,
+        surge: f.surge,
+        fare: "₹" + f.total.toLocaleString("en-IN")
+      };
+
+      let fbOk = false, sheetOk = false;
+      try {
+        const fbRes = await fetch(`${FIREBASE_DB_URL}/live_bookings.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, status: "New Request", updatedAt: Date.now() })
+        });
+        fbOk = fbRes.ok;
+      } catch (e) {}
+
+      try {
+        await fetch(WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        sheetOk = true;
+      } catch (e) {}
+
+      btn.disabled = false;
+      btn.textContent = "BOOK RIDE NOW";
+
+      if (fbOk || sheetOk) {
+        showMsg("ok", `புக்கிங் பதிவானது! ${pickup} → ${drop} (<b>₹${f.total.toLocaleString("en-IN")}</b>) • Sync: ${fbOk ? "Firebase OK" : "Sheet Sent"}`);
+        setTimeout(loadLiveCabsOnCustomerMap, 1000);
+      } else {
+        showMsg("err", "புக்கிங் அனுப்ப முடியவில்லை. இன்டர்நெட் மற்றும் இணைப்புகளைச் சரிபார்க்கவும்.");
+      }
+    }
+
+    async function loadLiveCabsOnCustomerMap() {
+      if (!map || !cabLayer) return;
+      try {
+        let drivers = [], bookings = [];
+        if (FIREBASE_DB_URL) {
+          try {
+            const [fbD, fbB] = await Promise.all([
+              fetch(`${FIREBASE_DB_URL}/live_drivers.json`).then(r => r.json()),
+              fetch(`${FIREBASE_DB_URL}/live_bookings.json`).then(r => r.json())
+            ]);
+            if (fbD && typeof fbD === "object") {
+              drivers = Object.values(fbD).map(x => [x.driverName, x.phone, x.vehicleNo, x.vehicleType, x.status, x.lat, x.lng]);
+            }
+            if (fbB && typeof fbB === "object") {
+              bookings = Object.values(fbB).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map(x => [
+                x.timestamp || "", x.customerName, x.customerPhone, x.mode, x.pickup, x.drop, "", x.vehicle, x.km, x.surge, x.fare, x.status || "New Request"
+              ]);
+            }
+          } catch (e) {}
+        }
+
+        if (!drivers.length && !bookings.length) {
+          const res = await fetch(WEB_APP_URL);
+          const data = await res.json();
+          drivers = data.drivers || [];
+          bookings = (data.bookings || []).map(item => item.data || item);
+        }
+
+        cabLayer.clearLayers();
+        const activePhone = (document.getElementById("custPhone").value || lastBookedPhone || "").trim();
+        let matchedBooking = activePhone ? bookings.find(b => String(b[2] || "").trim() === activePhone) : null;
+        if (!matchedBooking && bookings.length && String(bookings[0][11] || "").toLowerCase().includes("accepted by")) {
+          matchedBooking = bookings[0];
+        }
+
+        let assignedDriver = null;
+        if (matchedBooking) {
+          const stText = String(matchedBooking[11] || "");
+          const matchVeh = stText.match(/\(([A-Z0-9-]+)\)/i);
+          if (matchVeh) assignedDriver = drivers.find(d => String(d[2] || "").trim().toUpperCase() === matchVeh[1].toUpperCase());
+          if (!assignedDriver) assignedDriver = drivers.find(d => d[0] && stText.toLowerCase().includes(String(d[0]).trim().toLowerCase()));
+        }
+
+        const trackBox = document.getElementById("assignedTrackBox");
+        if (assignedDriver && Number(assignedDriver[5]) && Number(assignedDriver[6])) {
+          const dLat = Number(assignedDriver[5]), dLng = Number(assignedDriver[6]);
+          const kmAway = exactDistKm(dLat, dLng, pickupLatLng.lat, pickupLatLng.lng);
+          L.marker([dLat, dLng]).addTo(cabLayer).bindPopup(`<b>Your Driver: ${assignedDriver[0]}</b> (${assignedDriver[2]})<br>Pickup தூரம்: ${kmAway} km`).openPopup();
+          trackBox.style.display = "block";
+          trackBox.innerHTML = `Assigned Driver: <b>${assignedDriver[0]}</b> (${assignedDriver[2]}) • Pickup தூரம்: <b>${kmAway} km</b>`;
+        } else {
+          trackBox.style.display = "none";
+          drivers.filter(d => String(d[4] || "").toLowerCase().includes("online") && Number(d[5]) && Number(d[6])).forEach(d => {
+            L.circleMarker([Number(d[5]), Number(d[6])], { radius: 8, color: "#007A40", fillColor: "#00A859", fillOpacity: 0.9 })
+              .addTo(cabLayer).bindPopup(`<b>${d[2]}</b> (${d[3] || "Cab"}) • Online`);
+          });
+        }
+      } catch (e) {}
+    }
+
+    setMode("local");
+    useLiveGPS();
+    loadLiveCabsOnCustomerMap();
+    setInterval(loadLiveCabsOnCustomerMap, 4000);
+    setInterval(() => { applyAutoPeakCheckbox(); calcFare(); }, 30000);
+  </script>
+</body>
+</html>
